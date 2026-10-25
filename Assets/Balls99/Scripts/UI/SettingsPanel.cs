@@ -10,6 +10,8 @@ namespace Balls99.UI
         [SerializeField] ToggleSwitch haptics;
         [SerializeField] ToggleSwitch tiltedView;
         [SerializeField] Button closeButton;
+        [SerializeField] Button calibrateButton;
+        [SerializeField] TMPro.TMP_Text offsetValue;
 
         UIManager _ui;
 
@@ -17,6 +19,8 @@ namespace Balls99.UI
         {
             _ui = ui;
             closeButton.onClick.AddListener(Hide);
+            calibrateButton.onClick.AddListener(ui.OpenCalibration);
+            ui.Game.Save.Changed += RefreshOffset;
             sound.Changed += on =>
             {
                 ui.Game.Save.Data.sound = on;
@@ -44,6 +48,13 @@ namespace Balls99.UI
             music.SetValue(_ui.Game.Save.Data.music, true);
             haptics.SetValue(_ui.Game.Save.Data.haptics, true);
             tiltedView.SetValue(_ui.Game.Save.Data.tiltedView, true);
+            RefreshOffset();
+        }
+
+        void RefreshOffset()
+        {
+            int ms = _ui.Game.Save.Data.audioOffsetMs;
+            offsetValue.text = ms == 0 ? "0 MS" : $"{ms:+0;-0} MS";
         }
     }
 }

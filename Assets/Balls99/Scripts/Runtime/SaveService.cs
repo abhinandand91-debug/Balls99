@@ -18,6 +18,8 @@ namespace Balls99.Runtime
         public string dailyKey = "";
         public int dailyBest;
         public int perfectsTotal;
+        /// <summary>Audio sync calibration in milliseconds (+ = taps land late).</summary>
+        public int audioOffsetMs;
         public bool tutorialDone;
     }
 

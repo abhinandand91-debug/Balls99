@@ -22,6 +22,12 @@ namespace Balls99.Runtime
         readonly double _origin;
         readonly double _latency;
 
+        /// <summary>
+        /// Player calibration (seconds, + means taps land late): covers what the buffer estimate can't see —
+        /// Bluetooth headphones, OS mixers and touch-input delay. Set from Settings ▸ Audio Sync.
+        /// </summary>
+        public double UserOffset { get; set; }
+
         public BeatClock()
         {
             AudioSettings.GetDSPBufferSize(out int length, out int buffers);
@@ -30,11 +36,39 @@ namespace Balls99.Runtime
             _origin = AudioSettings.dspTime + 0.25;
         }
 
-        /// <summary>Audible time on the DSP clock.</summary>
-        double Heard => AudioSettings.dspTime - _latency;
+        /// <summary>Audible time on the DSP clock, as the player perceives it.</summary>
+        double Heard => AudioSettings.dspTime - _latency - UserOffset;
 
         /// <summary>Beats since the clock started (fractional).</summary>
         public double Beats => (Heard - _origin) / SecondsPerBeat;
+
+        /// <summary>Signed seconds from the nearest beat ignoring <see cref="UserOffset"/> (what calibration measures).</summary>
+        public float RawOffsetFromBeat()
+        {
+            double b = (AudioSettings.dspTime - _latency - _origin) / SecondsPerBeat;
+            double p = b - Math.Floor(b);
+            return (float)((p < 0.5 ? p : p - 1.0) * SecondsPerBeat);
+        }
+
+        /// <summary>Index and DSP start time of the next beat at least <paramref name="lead"/> seconds away,
+        /// for scheduling a click that will be heard exactly on that beat.</summary>
+        public (int index, double dsp) NextBeat(double lead = 0.05)
+        {
+            double target = AudioSettings.dspTime + lead;
+            int k = (int)Math.Ceiling((target - _origin) / SecondsPerBeat);
+            return (k, _origin + k * SecondsPerBeat);
+        }
+
+        /// <summary>Median of tap offsets, clamped to a sane range; the new <see cref="UserOffset"/>.</summary>
+        public static double CalibrationFromTaps(System.Collections.Generic.IList<float> rawOffsets)
+        {
+            if (rawOffsets == null || rawOffsets.Count == 0) return 0;
+            var sorted = new System.Collections.Generic.List<float>(rawOffsets);
+            sorted.Sort();
+            int n = sorted.Count;
+            double median = n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5;
+            return Math.Max(-0.25, Math.Min(0.25, median));
+        }
 
         public int BeatIndex => (int)Math.Floor(Beats);
 

@@ -14,6 +14,7 @@ custom URP shaders and sprites drawn from code. No Asset Store content.
 - **Rhythm volleys:** `BeatClock` runs on the audio DSP clock at the music's 100 BPM, adjusted for output latency, and the music loop is scheduled onto its bar lines. Each release is judged: **PERFECT** (within ±75 ms) volleys hit for 2 damage and raise the groove multiplier x1→x4; **GOOD** (within ±150 ms) keeps it; **OFF BEAT** resets it to x1.
 - **Cues:** a gold approach ring shrinks onto the launch ball and lands on the beat. The pucks, grid, sun, floor, aim dots and groove meter all pulse with the music, and a banner shows each judgement.
 - **Points:** each hp of damage and each break (+5) is multiplied by the groove; a PERFECT release adds a 25 × groove bonus. The HUD shows points large, plus the row and groove.
+- **Audio sync:** Settings ▸ AUDIO SYNC ▸ TUNE plays a sample-accurate metronome on the beat grid. You tap along 8 times, and the median offset (clamped to ±250 ms) becomes `BeatClock.UserOffset`. It covers speaker and Bluetooth delay plus touch latency, and is saved as `audioOffsetMs`.
 - **Daily:** `DailySeed` seeds the row generator from the UTC date, so everyone gets the same board. Today's best is tracked separately, and revive is disabled to keep it fair.
 
 ## Boot and camera

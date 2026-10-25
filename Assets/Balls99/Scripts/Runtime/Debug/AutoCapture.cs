@@ -73,6 +73,16 @@ namespace Balls99.Runtime.DebugTools
             yield return Shot("6_shop");
 
             ui.Home();
+            yield return new WaitForSeconds(0.3f);
+            ui.OpenSettings();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("9_settings");
+            ui.OpenCalibration();
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Shot("10_calibration");
+            FindAnyObjectByType<Balls99.UI.CalibrationPanel>().Close();
+            FindAnyObjectByType<Balls99.UI.SettingsPanel>().Hide();
+            yield return new WaitForSecondsRealtime(0.3f);
             game.StartGame(GameMode.Endless);
             yield return new WaitForSeconds(0.5f);
             yield return FireOnBeat(game, aim, 30f);

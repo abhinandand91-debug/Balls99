@@ -97,6 +97,7 @@ namespace Balls99.Runtime
 
             boardView.Init(config, _board);
             ballsView.Init(config, _sim);
+            audioService.Clock.UserOffset = Save.Data.audioOffsetMs / 1000.0;
             aim.Init(config, _sim, audioService.Clock);
             cameraRig.Init(rules, Save.Data.tiltedView ? ViewMode.Tilted : ViewMode.Flat);
             aim.Fired += Shoot;

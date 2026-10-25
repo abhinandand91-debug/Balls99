@@ -26,6 +26,8 @@ namespace Balls99.Runtime
         float[] _lastPlay;
         AudioSource[] _sources;
         AudioSource _music;
+        AudioSource _metronome;
+        AudioClip _tick;
         Task<float[]> _musicJob;
         int _next;
         bool _enabled = true;
@@ -91,6 +93,10 @@ namespace Balls99.Runtime
                 s.volume = sfxVolume;
                 _sources[i] = s;
             }
+            _tick = Make("tick", Single(new Synth.Voice { wave = Synth.Wave.Triangle, startHz = 1760f, endHz = 1500f, duration = 0.05f, decay = 0.018f, volume = 0.5f }));
+            _metronome = gameObject.AddComponent<AudioSource>();
+            _metronome.playOnAwake = false;
+            _metronome.clip = _tick;
             _music = gameObject.AddComponent<AudioSource>();
             _music.playOnAwake = false;
             _music.loop = true;
@@ -113,6 +119,19 @@ namespace Balls99.Runtime
             else Debug.LogWarning("Music render failed: " + _musicJob.Exception);
             _musicJob = null;
             enabled = false;
+        }
+
+        /// <summary>Plays the calibration tick so it is heard exactly at <paramref name="dsp"/> on the beat grid.</summary>
+        public void ScheduleTick(double dsp)
+        {
+            if (!_enabled) return;
+            _metronome.PlayScheduled(dsp);
+        }
+
+        /// <summary>Music drops right down while calibrating so the ticks are clear.</summary>
+        public void DuckMusic(bool duck)
+        {
+            if (_music != null) _music.volume = duck ? musicVolume * 0.15f : musicVolume;
         }
 
         public void Play(Sfx sfx, float pitch = 1f)

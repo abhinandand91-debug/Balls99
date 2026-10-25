@@ -53,6 +53,7 @@ namespace Balls99.EditorTools
             var over = BuildGameOver(canvasGo.transform);
             var shop = BuildShop(canvasGo.transform, shopItemPrefab);
             var settings = BuildSettings(canvasGo.transform);
+            var calibration = BuildCalibration(canvasGo.transform);
 
             var fader = Img("Scene Fader", canvasGo.transform, null, Color.black);
             Stretch(fader.rectTransform);
@@ -66,6 +67,7 @@ namespace Balls99.EditorTools
             Wire(ui, "gameOver", over);
             Wire(ui, "shop", shop);
             Wire(ui, "settings", settings);
+            Wire(ui, "calibration", calibration);
         }
 
         // ------------------------------------------------------------------ screens
@@ -242,20 +244,68 @@ namespace Balls99.EditorTools
 
         static SettingsPanel BuildSettings(Transform parent)
         {
-            var root = Popup("Settings", parent, new Vector2(780f, 960f), Violet, out var card);
-            Text("Title", card, "SETTINGS", 100f, Color.white, Center, new Vector2(0f, 370f), new Vector2(700f, 150f), _glowPink);
-            var sound = SettingsRow(card, "SOUND", 200f);
-            var music = SettingsRow(card, "MUSIC", 50f);
-            var haptics = SettingsRow(card, "VIBRATION", -100f);
-            var view = SettingsRow(card, "3D VIEW", -250f);
-            var close = CircleButton("Close", card, Pink, Center, new Vector2(350f, 440f), 110f, "close");
+            var root = Popup("Settings", parent, new Vector2(780f, 1110f), Violet, out var card);
+            Text("Title", card, "SETTINGS", 100f, Color.white, Center, new Vector2(0f, 445f), new Vector2(700f, 150f), _glowPink);
+            var sound = SettingsRow(card, "SOUND", 275f);
+            var music = SettingsRow(card, "MUSIC", 125f);
+            var haptics = SettingsRow(card, "VIBRATION", -25f);
+            var view = SettingsRow(card, "3D VIEW", -175f);
+            // audio sync: label + current offset, and a pill that opens the tap calibration
+            var syncLabel = Text("AUDIO SYNC", card, "AUDIO SYNC", 66f, Color.white, Center, new Vector2(-120f, -320f), new Vector2(420f, 90f));
+            syncLabel.alignment = TextAlignmentOptions.Left;
+            var offsetValue = Text("Offset", card, "0 MS", 40f, new Color(0.7f, 0.9f, 1f), Center, new Vector2(-120f, -378f), new Vector2(420f, 50f));
+            offsetValue.alignment = TextAlignmentOptions.Left;
+            var calibrate = PillButton("Calibrate", card, Cyan, Center, new Vector2(205f, -340f), new Vector2(250f, 96f), null, "TUNE", 44f);
+            var close = CircleButton("Close", card, Pink, Center, new Vector2(350f, 515f), 110f, "close");
             var panel = root.gameObject.AddComponent<SettingsPanel>();
             Wire(panel, "card", card);
             Wire(panel, "sound", sound);
             Wire(panel, "music", music);
             Wire(panel, "haptics", haptics);
             Wire(panel, "tiltedView", view);
+            Wire(panel, "calibrateButton", calibrate);
+            Wire(panel, "offsetValue", offsetValue);
             Wire(panel, "closeButton", close);
+            return panel;
+        }
+
+        static CalibrationPanel BuildCalibration(Transform parent)
+        {
+            var root = Popup("Calibration", parent, new Vector2(820f, 1060f), Cyan, out var card);
+            Text("Title", card, "AUDIO SYNC", 96f, Color.white, Center, new Vector2(0f, 420f), new Vector2(760f, 140f), _glowCyan);
+            var hint = Text("Hint", card, "TAP ANYWHERE ON EVERY CLICK", 40f, new Color(0.8f, 0.95f, 1f), Center, new Vector2(0f, 320f), new Vector2(760f, 60f));
+
+            // the ring flashes on the beat; after calibrating it should match the click you hear
+            var ringRoot = Rect("Pulse", card, Center, new Vector2(0f, 60f), new Vector2(320f, 320f));
+            Glow(ringRoot, Cyan, Center, Vector2.zero, new Vector2(520f, 520f), 0.35f);
+            var ring = Img("Ring", ringRoot, Sprite("ring"), Cyan);
+            Stretch(ring.rectTransform);
+            Icon(ringRoot, "hand", Color.white, Center, new Vector2(10f, -6f), 150f);
+
+            var dotsRoot = Rect("Taps", card, Center, new Vector2(0f, -170f), new Vector2(560f, 50f));
+            var dots = new Image[8];
+            for (int i = 0; i < dots.Length; i++)
+            {
+                dots[i] = Img("Tap " + i, dotsRoot, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
+                Place(dots[i].rectTransform, Center, new Vector2(-245f + i * 70f, 0f), new Vector2(38f, 38f));
+            }
+            var offset = Text("Offset", card, "OFFSET  0 MS", 64f, Yellow, Center, new Vector2(0f, -260f), new Vector2(760f, 90f), _glowYellow);
+
+            var reset = PillButton("Reset", card, Violet, Center, new Vector2(-190f, -410f), new Vector2(300f, 130f), null, "RESET", 54f);
+            var done = PillButton("Done", card, Green, Center, new Vector2(190f, -410f), new Vector2(300f, 130f), null, "DONE", 54f, 0.02f);
+
+            var panel = root.gameObject.AddComponent<CalibrationPanel>();
+            Wire(panel, "card", card);
+            Wire(panel, "pulseRing", ringRoot);
+            var so = new SerializedObject(panel);
+            var dotsProp = so.FindProperty("tapDots");
+            dotsProp.arraySize = dots.Length;
+            for (int i = 0; i < dots.Length; i++) dotsProp.GetArrayElementAtIndex(i).objectReferenceValue = dots[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Wire(panel, "offsetLabel", offset);
+            Wire(panel, "hint", hint);
+            Wire(panel, "resetButton", reset);
+            Wire(panel, "doneButton", done);
             return panel;
         }
 

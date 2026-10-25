@@ -181,6 +181,15 @@ namespace Balls99.Tests
         }
 
         [Test]
+        public void CalibrationUsesMedianAndClamps()
+        {
+            var taps = new System.Collections.Generic.List<float> { 0.04f, 0.05f, 0.06f, 0.05f, 0.30f, 0.05f, 0.045f, 0.055f };
+            Assert.AreEqual(0.05, Balls99.Runtime.BeatClock.CalibrationFromTaps(taps), 0.002, "one stray tap must not skew the offset");
+            Assert.AreEqual(-0.25, Balls99.Runtime.BeatClock.CalibrationFromTaps(new[] { -0.4f, -0.4f, -0.4f }), 1e-6);
+            Assert.AreEqual(0.0, Balls99.Runtime.BeatClock.CalibrationFromTaps(new float[0]), 1e-6);
+        }
+
+        [Test]
         public void DailySeedIsStableAndChangesDaily()
         {
             int a = Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25));

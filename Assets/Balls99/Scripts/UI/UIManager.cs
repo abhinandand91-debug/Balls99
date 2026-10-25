@@ -13,6 +13,7 @@ namespace Balls99.UI
         [SerializeField] GameOverPanel gameOver;
         [SerializeField] ShopPanel shop;
         [SerializeField] SettingsPanel settings;
+        [SerializeField] CalibrationPanel calibration;
 
         public GameController Game => game;
 
@@ -24,7 +25,8 @@ namespace Balls99.UI
             gameOver.Init(this);
             shop.Init(this);
             settings.Init(this);
-            foreach (var p in new UIPanel[] { menu, hud, pause, gameOver, shop, settings }) p.Hide();
+            calibration.Init(this);
+            foreach (var p in new UIPanel[] { menu, hud, pause, gameOver, shop, settings, calibration }) p.Hide();
             game.StateChanged += OnStateChanged;
         }
 
@@ -46,7 +48,8 @@ namespace Balls99.UI
                     break;
                 default:
                     menu.Hide(); gameOver.Hide();
-                    if (shop.IsVisible) shop.Hide();
+                    if (calibration.IsVisible) calibration.Close();
+            else if (shop.IsVisible) shop.Hide();
                     if (settings.IsVisible) settings.Hide();
                     if (!hud.IsVisible) hud.Show();
                     break;
@@ -57,6 +60,7 @@ namespace Balls99.UI
         public void ClosePause() { pause.Hide(); game.SetPaused(false); }
         public void OpenShop() => shop.Show();
         public void OpenSettings() => settings.Show();
+        public void OpenCalibration() => calibration.Show();
 
         public void Play(GameMode mode) => game.StartGame(mode);
 
@@ -78,7 +82,8 @@ namespace Balls99.UI
             // Android back button / Escape
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-            if (shop.IsVisible) shop.Hide();
+            if (calibration.IsVisible) calibration.Close();
+            else if (shop.IsVisible) shop.Hide();
             else if (settings.IsVisible) settings.Hide();
             else if (pause.IsVisible) ClosePause();
             else if (game.State == GameState.Aiming || game.State == GameState.Shooting || game.State == GameState.Advancing) OpenPause();
