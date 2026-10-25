@@ -148,11 +148,11 @@ namespace Balls99.EditorTools
             EditorUtility.SetDirty(mat);
         }
 
-        static void ApplyProjectSettings()
+        internal static void ApplyProjectSettings()
         {
             PlayerSettings.productName = "Neon Drop";
             PlayerSettings.companyName = "Neon Drop";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.neondrop.game");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.jsstudios.neondrop");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -160,6 +160,9 @@ namespace Balls99.EditorTools
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            // classic Activity entry point: GameActivity adds a Gradle-driven CMake build of native glue that this game
+            // doesn't need (and that failed to configure on this machine's toolchain)
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             AppIcons.Apply();

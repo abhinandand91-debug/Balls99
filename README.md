@@ -86,4 +86,4 @@ Tune gameplay in `Assets/Balls99/Data/GameConfig.asset`. If you rebuild, re-appl
 The original's display font is the game's own asset and is not available, so this uses **Baloo 2 ExtraBold** (SIL OFL, licence in `Fonts/OFL.txt`). It is the closest free heavy, rounded match. To use a different font, drop a TTF in `Assets/Balls99/Fonts`, point `FontTtf` in `ProjectBuilder` at it, delete the old `SDF` asset and rebuild.
 
 ## Name and package
-The game ships as **Neon Drop** (`com.neondrop.game`), set in `ProjectBuilder.ApplyProjectSettings`. The menu and boot screens use `Art/Branding/neon_drop_logo.png`. The repository and C# namespaces still use the working name `Balls99`.
+The game ships as **Neon Drop** (`com.jsstudios.neondrop`), set in `ProjectBuilder.ApplyProjectSettings`. The menu and boot screens use `Art/Branding/neon_drop_logo.png`. The repository and C# namespaces still use the working name `Balls99`.
