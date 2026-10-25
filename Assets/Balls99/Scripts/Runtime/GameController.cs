@@ -10,6 +10,8 @@ namespace Balls99.Runtime
     /// <summary>
     /// Owns the run: board model, row generator and ball simulation, and drives the turn loop
     /// Aiming → Shooting → Advancing → Aiming (or GameOver). Views and UI only react to its events.
+    /// Rhythm layer: each release is judged against the music's beat. PERFECT volleys hit for double damage and raise the
+    /// groove multiplier (x1-x4) that scales every point scored; an off-beat release drops it back to x1.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class GameController : MonoBehaviour, ISimulationListener
@@ -30,14 +32,30 @@ namespace Balls99.Runtime
         public event Action<int> ScoreChanged;
         public event Action<float> SpeedChanged;
         public event Action<int> StarsChanged;
+        public event Action<int> PointsChanged;
+        /// <summary>Groove level (1-4) and the judgement that produced it.</summary>
+        public event Action<int, BeatJudgement> GrooveChanged;
+
+        public const int MaxGroove = 4;
 
         public GameConfig Config => config;
         public GameState State { get; private set; } = GameState.Menu;
+        /// <summary>Rows survived this run.</summary>
         public int Score { get; private set; }
+        public int Points { get; private set; }
+        public int Groove { get; private set; } = 1;
+        public int Perfects { get; private set; }
+        public GameMode Mode { get; private set; }
+        public BeatClock Clock => audioService.Clock;
+        /// <summary>1 right on the beat, decaying to 0 within the beat; everything that pulses reads this.</summary>
+        public float BeatPulse { get; private set; }
+        public BeatJudgement LastJudgement { get; private set; }
+        public int BestForMode => Mode == GameMode.Daily ? DailyBest : Save.Data.best;
+        public int DailyBest => Save.Data.dailyKey == DailySeed.Key(DailySeed.TodayUtc) ? Save.Data.dailyBest : 0;
         public int BallCount { get; private set; }
         public float Speed { get; private set; } = 1f;
         public bool Paused { get; private set; }
-        public bool CanRevive => State == GameState.GameOver && !_revived && Save.Data.stars >= config.reviveCost;
+        public bool CanRevive => State == GameState.GameOver && Mode == GameMode.Endless && !_revived && Save.Data.stars >= config.reviveCost;
         public SaveService Save { get; private set; }
         public Haptics Haptics { get; private set; }
         public AudioService Audio => audioService;
@@ -58,6 +76,7 @@ namespace Balls99.Runtime
         int _volleyBreaks;
         int _nextComboMilestone;
         Color _skinColor = Color.white;
+        static readonly int BeatId = Shader.PropertyToID("_Balls99Beat");
 
         static readonly int[] ComboMilestones = { 3, 5, 8, 12, 16, 20, 25, 30, 40, 50 };
 
@@ -78,7 +97,7 @@ namespace Balls99.Runtime
 
             boardView.Init(config, _board);
             ballsView.Init(config, _sim);
-            aim.Init(config, _sim);
+            aim.Init(config, _sim, audioService.Clock);
             cameraRig.Init(rules, Save.Data.tiltedView ? ViewMode.Tilted : ViewMode.Flat);
             aim.Fired += Shoot;
             ApplySkin();
@@ -88,11 +107,19 @@ namespace Balls99.Runtime
 
         // ---------------------------------------------------------------- run lifecycle
 
-        public void StartGame()
+        public void StartGame() => StartGame(Mode);
+
+        public void StartGame(GameMode mode)
         {
             SetPaused(false);
+            Mode = mode;
             _board.Clear();
-            _generator = new RowGenerator(config.rows, fixedSeed != 0 ? fixedSeed : Environment.TickCount);
+            int seed = fixedSeed != 0 ? fixedSeed : mode == GameMode.Daily ? DailySeed.For(DailySeed.TodayUtc) : Environment.TickCount;
+            _generator = new RowGenerator(config.rows, seed);
+            Points = 0;
+            Perfects = 0;
+            Groove = 1;
+            _sim.HitDamage = 1;
             _revived = false;
             _pendingBalls = 0;
             _gameOverPending = false;
@@ -109,6 +136,8 @@ namespace Balls99.Runtime
             aim.ResetAim();
             launchMarker.SetX(0f, true);
             ScoreChanged?.Invoke(Score);
+            PointsChanged?.Invoke(Points);
+            GrooveChanged?.Invoke(Groove, BeatJudgement.Good);
             SetSpeed(1f);
             SetState(GameState.Aiming);
         }
@@ -176,6 +205,7 @@ namespace Balls99.Runtime
             _volleyHits = 0;
             _volleyBreaks = 0;
             _nextComboMilestone = 0;
+            JudgeRelease(Clock.JudgeNow());
             SetState(GameState.Shooting);
             if (!Save.Data.tutorialDone)
             {
@@ -184,9 +214,47 @@ namespace Balls99.Runtime
             }
         }
 
+        /// <summary>Scores the release timing and sets this volley's damage and the groove.</summary>
+        void JudgeRelease(BeatJudgement judgement)
+        {
+            LastJudgement = judgement;
+            switch (judgement)
+            {
+                case BeatJudgement.Perfect:
+                    Perfects++;
+                    Groove = Mathf.Min(MaxGroove, Groove + 1);
+                    _sim.HitDamage = 2;
+                    AddPoints(25 * Groove);
+                    fx.Pickup(new Vector3(_sim.LaunchX, 0.1f, config.board.LaunchZ), new Color(1f, 0.85f, 0.2f));
+                    fx.Flash(new Color(1f, 0.85f, 0.3f), 0.12f);
+                    audioService.Play(Sfx.Perfect);
+                    Haptics.Medium();
+                    cameraRig.Punch(0.6f);
+                    break;
+                case BeatJudgement.Good:
+                    _sim.HitDamage = 1;
+                    audioService.Play(Sfx.Good);
+                    break;
+                default:
+                    _sim.HitDamage = 1;
+                    Groove = 1;
+                    break;
+            }
+            GrooveChanged?.Invoke(Groove, judgement);
+        }
+
+        void AddPoints(int amount)
+        {
+            Points += amount;
+            PointsChanged?.Invoke(Points);
+        }
+
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 1f / 20f);
+            BeatPulse = Mathf.Exp(-Clock.Phase * 7f);
+            Shader.SetGlobalFloat(BeatId, BeatPulse);
+            boardView.BeatPulse = BeatPulse;
             cameraRig.SetLean(State == GameState.Aiming ? aim.Angle / config.board.maxAimAngle : 0f);
             switch (State)
             {
@@ -255,7 +323,14 @@ namespace Balls99.Runtime
         void EnterGameOver()
         {
             _gameOverPending = false;
-            if (Score > Save.Data.best) Save.Data.best = Score;
+            Save.Data.perfectsTotal += Perfects;
+            if (Mode == GameMode.Daily)
+            {
+                string today = DailySeed.Key(DailySeed.TodayUtc);
+                if (Save.Data.dailyKey != today) { Save.Data.dailyKey = today; Save.Data.dailyBest = 0; }
+                if (Points > Save.Data.dailyBest) Save.Data.dailyBest = Points;
+            }
+            else if (Points > Save.Data.best) Save.Data.best = Points;
             Save.Save();
             audioService.Play(Sfx.GameOver);
             Haptics.Heavy();
@@ -286,9 +361,10 @@ namespace Balls99.Runtime
 
         // ---------------------------------------------------------------- simulation callbacks
 
-        void ISimulationListener.OnBlockHit(int row, int col, int hpLeft, Vector2 contact)
+        void ISimulationListener.OnBlockHit(int row, int col, int hpLeft, int damage, Vector2 contact)
         {
             boardView.OnBlockHit(row, col, hpLeft);
+            AddPoints(damage * Groove + (hpLeft > 0 ? 0 : 5 * Groove));
             var hitColor = boardView.TierColor(hpLeft + 1);
             fx.Hit(BoardView.ToWorld(contact, 0.15f), hitColor);
             if (hpLeft > 0)

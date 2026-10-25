@@ -58,7 +58,7 @@ namespace Balls99.UI
         public void OpenShop() => shop.Show();
         public void OpenSettings() => settings.Show();
 
-        public void Play() => game.StartGame();
+        public void Play(GameMode mode) => game.StartGame(mode);
 
         public void Restart()
         {

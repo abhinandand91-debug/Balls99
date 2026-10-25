@@ -9,7 +9,7 @@ namespace Balls99.Tests
         sealed class Recorder : ISimulationListener
         {
             public int hits, destroyed, pickups, landed, firstLanded;
-            public void OnBlockHit(int row, int col, int hpLeft, Vector2 contact) { hits++; if (hpLeft == 0) destroyed++; }
+            public void OnBlockHit(int row, int col, int hpLeft, int damage, Vector2 contact) { hits++; if (hpLeft == 0) destroyed++; }
             public void OnPickup(int row, int col, CellKind kind) => pickups++;
             public void OnBallLanded(int ball, bool first) { landed++; if (first) firstLanded++; }
         }
@@ -153,6 +153,47 @@ namespace Balls99.Tests
             Assert.IsFalse(board.WillCrossLine);
             board.ShiftDown(); board.ShiftDown();
             Assert.IsTrue(board.WillCrossLine);
+        }
+
+        [Test]
+        public void DoubleDamageVolleyBreaksBlocksFaster()
+        {
+            var (rules, board, sim, rec) = Setup();
+            board[5, rules.columns / 2] = Cell.Block(3);
+            sim.HitDamage = 2;
+            sim.Reset(1, 0f);
+            Run(sim, Vector2.up);
+            Assert.AreEqual(1, board[5, rules.columns / 2].hp, "one on-beat hit removes two hp");
+            sim.Reset(1, 0f);
+            Run(sim, Vector2.up);
+            Assert.AreEqual(CellKind.Empty, board[5, rules.columns / 2].kind, "damage is capped at the hp left");
+            Assert.AreEqual(1, rec.destroyed);
+        }
+
+        [Test]
+        public void BeatJudgementWindows()
+        {
+            Assert.AreEqual(Balls99.Runtime.BeatJudgement.Perfect, Balls99.Runtime.BeatClock.Judge(0f));
+            Assert.AreEqual(Balls99.Runtime.BeatJudgement.Perfect, Balls99.Runtime.BeatClock.Judge(-0.07f));
+            Assert.AreEqual(Balls99.Runtime.BeatJudgement.Good, Balls99.Runtime.BeatClock.Judge(0.12f));
+            Assert.AreEqual(Balls99.Runtime.BeatJudgement.Miss, Balls99.Runtime.BeatClock.Judge(0.2f));
+            Assert.AreEqual(Balls99.Runtime.BeatJudgement.Miss, Balls99.Runtime.BeatClock.Judge(-0.29f));
+        }
+
+        [Test]
+        public void DailySeedIsStableAndChangesDaily()
+        {
+            int a = Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25));
+            Assert.AreEqual(a, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25, 23, 59, 0)));
+            Assert.AreNotEqual(a, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 26)));
+            var genA = new RowGenerator(new RowRules(), a);
+            var genB = new RowGenerator(new RowRules(), a);
+            var rowA = new Cell[7]; var rowB = new Cell[7];
+            for (int level = 1; level < 40; level++)
+            {
+                genA.Generate(level, rowA); genB.Generate(level, rowB);
+                for (int c = 0; c < 7; c++) { Assert.AreEqual(rowA[c].kind, rowB[c].kind); Assert.AreEqual(rowA[c].hp, rowB[c].hp); }
+            }
         }
 
         [Test]

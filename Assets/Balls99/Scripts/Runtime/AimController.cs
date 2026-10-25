@@ -31,14 +31,19 @@ namespace Balls99.Runtime
         BallSimulation _sim;
         BoardRules _rules;
         InstancedBatch _dots;
+        InstancedBatch _rings;
+        BeatClock _clock;
+        float _pulse;
         int _pointerId = NoPointer;
         float _startX, _startAngle;
 
-        public void Init(GameConfig config, BallSimulation sim)
+        public void Init(GameConfig config, BallSimulation sim, BeatClock clock)
         {
             _sim = sim;
             _rules = config.board;
+            _clock = clock;
             _dots = new InstancedBatch(config.ballMesh, config.aimDotMaterial, maxDots);
+            if (config.beatRingMaterial != null) _rings = new InstancedBatch(config.quadMesh, config.beatRingMaterial, 4);
         }
 
         public void ResetAim() => Angle = 0f;
@@ -74,6 +79,7 @@ namespace Balls99.Runtime
             _dots.Clear();
 
             Vector2 origin = new Vector2(_sim.LaunchX, _rules.LaunchZ);
+            DrawBeatRings(origin);
             Vector2 dir = _rules.AimDirection(Angle);
             float reach = _rules.TopZ * 2f;
             float hit = _sim.CastBall(origin, dir, reach, out Vector2 normal);
@@ -96,9 +102,27 @@ namespace Balls99.Runtime
             _dots.Draw();
         }
 
+        /// <summary>
+        /// Approach ring: shrinks onto the launch ball and lands exactly on the beat (release then for PERFECT),
+        /// while a target ring around the ball flashes on every beat.
+        /// </summary>
+        void DrawBeatRings(Vector2 origin)
+        {
+            if (_rings == null || _clock == null) return;
+            float phase = _clock.Phase;
+            _pulse = Mathf.Exp(-phase * 7f);
+            _rings.Clear();
+            var flat = Quaternion.Euler(90f, 0f, 0f);
+            var at = new Vector3(origin.x, 0.02f, origin.y);
+            float approach = Mathf.Lerp(2.6f, 0.62f, phase * phase);
+            _rings.Add(Matrix4x4.TRS(at, flat, Vector3.one * approach));
+            _rings.Add(Matrix4x4.TRS(at, flat, Vector3.one * (0.62f * (1f + 0.45f * _pulse))));
+            _rings.Draw();
+        }
+
         void AddDot(Vector2 p, float y, float travelled)
         {
-            float s = dotSize * Mathf.Lerp(1.15f, 0.7f, Mathf.Clamp01(travelled / 10f));
+            float s = dotSize * Mathf.Lerp(1.15f, 0.7f, Mathf.Clamp01(travelled / 10f)) * (1f + 0.4f * _pulse);
             _dots.Add(Matrix4x4.TRS(new Vector3(p.x, y, p.y), Quaternion.identity, new Vector3(s, s * 0.6f, s)));
         }
     }

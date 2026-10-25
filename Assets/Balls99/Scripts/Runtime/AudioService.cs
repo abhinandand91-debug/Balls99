@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Balls99.Runtime
 {
-    public enum Sfx { Hit, Break, PickupBall, PickupStar, Shoot, Click, Shift, GameOver, Buy, Combo }
+    public enum Sfx { Hit, Break, PickupBall, PickupStar, Shoot, Click, Shift, GameOver, Buy, Combo, Perfect, Good }
 
     /// <summary>
     /// Synthwave sound: every effect is rendered by <see cref="Synth"/> at startup (no audio files shipped).
@@ -31,6 +31,10 @@ namespace Balls99.Runtime
         bool _enabled = true;
         bool _musicEnabled = true;
 
+        /// <summary>The beat grid everything rhythmic is judged against; the music loop is scheduled onto it.</summary>
+        public BeatClock Clock => _clock ??= new BeatClock();
+        BeatClock _clock;
+
         public bool Enabled
         {
             get => _enabled;
@@ -44,7 +48,7 @@ namespace Balls99.Runtime
             {
                 _musicEnabled = value;
                 if (_music == null) return;
-                if (value && _music.clip != null && !_music.isPlaying) _music.Play();
+                if (value && _music.clip != null && !_music.isPlaying) _music.PlayScheduled(Clock.NextBarDsp());
                 else if (!value) _music.Stop();
             }
         }
@@ -69,6 +73,8 @@ namespace Balls99.Runtime
             _clips[(int)Sfx.GameOver] = Make("over", GameOverSound());
             _clips[(int)Sfx.Buy] = Make("buy", Arpeggio(new[] { 72, 76, 79, 84, 88 }, 0.06f, Synth.Wave.Square, 0.2f));
             _clips[(int)Sfx.Combo] = Make("combo", ComboSound());
+            _clips[(int)Sfx.Perfect] = Make("perfect", Bells(new[] { 81, 88, 93 }, 0.025f));
+            _clips[(int)Sfx.Good] = Make("good", Single(new Synth.Voice { wave = Synth.Wave.Triangle, startHz = Synth.Midi(84), endHz = Synth.Midi(84), duration = 0.18f, decay = 0.07f, volume = 0.3f }));
 
             _minGap[(int)Sfx.Hit] = 0.035f;
             _minGap[(int)Sfx.Break] = 0.045f;
@@ -101,7 +107,8 @@ namespace Balls99.Runtime
                 var clip = AudioClip.Create("music", data.Length, 1, MusicRate, false);
                 clip.SetData(data, 0);
                 _music.clip = clip;
-                if (_musicEnabled) _music.Play();
+                // the loop is exactly 4 bars at the clock's tempo, so starting on a bar line keeps it on the grid forever
+                if (_musicEnabled) _music.PlayScheduled(Clock.NextBarDsp());
             }
             else Debug.LogWarning("Music render failed: " + _musicJob.Exception);
             _musicJob = null;
@@ -222,7 +229,7 @@ namespace Balls99.Runtime
         /// <summary>Four-bar original synthwave loop at 100 BPM: kick/snare/hats, saw bass, detuned pad, echoing arp.</summary>
         static float[] RenderMusic()
         {
-            const float bpm = 100f;
+            const float bpm = BeatClock.Bpm;
             float beat = 60f / bpm;
             float sixteenth = beat / 4f;
             int[] roots = { 45, 41, 48, 43 };      // A, F, C, G

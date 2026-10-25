@@ -35,21 +35,22 @@ namespace Balls99.Runtime.DebugTools
             yield return new WaitForSeconds(1f);
             yield return Shot("1_menu");
 
-            game.StartGame();
+            game.StartGame(GameMode.Daily);
             yield return new WaitForSeconds(0.6f);
+            yield return WaitForPhase(game, 0.55f); // approach ring mid-flight
             yield return Shot("2_aim");
 
             for (int i = 0; i < 7; i++)
             {
                 while (game.State != GameState.Aiming) yield return null;
-                Fire(aim, i % 2 == 0 ? -30f : 25f);
-                Time.timeScale = 3f;
-                if (i == 5)
+                if (i == 4) Time.timeScale = 1f;
+                yield return FireOnBeat(game, aim, i % 2 == 0 ? -30f : 25f);
+                if (i == 4)
                 {
-                    Time.timeScale = 1f;
-                    yield return new WaitForSeconds(0.45f);
-                    yield return Shot("4_shooting");
+                    yield return new WaitForSecondsRealtime(0.18f);
+                    yield return Shot("4_perfect");
                 }
+                Time.timeScale = 3f;
             }
             Time.timeScale = 1f;
             while (game.State != GameState.Aiming) yield return null;
@@ -72,9 +73,9 @@ namespace Balls99.Runtime.DebugTools
             yield return Shot("6_shop");
 
             ui.Home();
-            game.StartGame();
+            game.StartGame(GameMode.Endless);
             yield return new WaitForSeconds(0.5f);
-            Fire(aim, 30f);
+            yield return FireOnBeat(game, aim, 30f);
             yield return new WaitForSeconds(0.5f);
             yield return Shot("7_flat_shooting");
             game.SetView(ViewMode.Tilted);
@@ -82,6 +83,23 @@ namespace Balls99.Runtime.DebugTools
             yield return Shot("8_tilted");
             game.SetView(ViewMode.Flat);
             Application.Quit();
+        }
+
+        /// <summary>Waits for the beat (real time: the clock runs on the audio hardware) and releases on it.</summary>
+        static IEnumerator FireOnBeat(GameController game, AimController aim, float angle)
+        {
+            while (true)
+            {
+                float p = game.Clock.Phase;
+                if (p > 0.985f || p < 0.02f) break;
+                yield return null;
+            }
+            Fire(aim, angle);
+        }
+
+        static IEnumerator WaitForPhase(GameController game, float phase)
+        {
+            while (Mathf.Abs(game.Clock.Phase - phase) > 0.03f) yield return null;
         }
 
         static void Fire(AimController aim, float angle)

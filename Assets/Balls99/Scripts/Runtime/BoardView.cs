@@ -53,6 +53,9 @@ namespace Balls99.Runtime
 
         public bool IsShifting => _shiftTime >= 0f;
 
+        /// <summary>1 on the beat, decaying to 0; pucks bump and their light pools swell with the music.</summary>
+        public float BeatPulse { get; set; }
+
         public void Init(GameConfig config, BoardModel model)
         {
             _config = config;
@@ -197,7 +200,9 @@ namespace Balls99.Runtime
             float d = _rules.blockRadius * 2f;
             float half = puckHeight * 0.5f;
             var flat = Quaternion.Euler(90f, 0f, 0f);
-            var glowScale = new Vector3(d * 2.3f, d * 2.3f, 1f);
+            float beat = BeatPulse;
+            float bump = 1f + 0.06f * beat;
+            var glowScale = new Vector3(d * 2.3f, d * 2.3f, 1f) * (1f + 0.25f * beat);
             int cols = _model.Columns;
 
             for (int i = 0; i < _views.Length; i++)
@@ -206,12 +211,12 @@ namespace Balls99.Runtime
                 if (cell.kind != CellKind.Block) continue;
 
                 Vector3 p = CellWorld(i / cols, i % cols) + offset;
-                float s = 1f;
+                float s = bump;
                 if (_punch[i] > 0f)
                 {
                     _punch[i] -= dt;
                     float k = Mathf.Clamp01(_punch[i] / PunchDuration);
-                    s = 1f - 0.14f * Mathf.Sin(k * Mathf.PI);
+                    s = bump * (1f - 0.14f * Mathf.Sin(k * Mathf.PI));
                 }
                 bool flashing = _flash[i] > 0f;
                 if (flashing) _flash[i] -= dt;

@@ -76,18 +76,22 @@ namespace Balls99.EditorTools
             var stars = StarCounter(root);
             var settings = CircleButton("Settings", root, Violet, TopRight, new Vector2(-105f, -105f), 140f, "gear");
 
-            // logo: two neon "9" rings over a chrome-gradient BALLS word
-            BrandLogo(root, new Vector2(0.5f, 0.68f));
+            BrandLogo(root, new Vector2(0.5f, 0.69f));
 
-            var play = PillButton("Play", root, Yellow, new Vector2(0.5f, 0.42f), Vector2.zero, new Vector2(460f, 210f), "play", null, 110f, 0.035f);
-            var shop = PillButton("Shop", root, Cyan, new Vector2(0.5f, 0.315f), Vector2.zero, new Vector2(360f, 170f), "cart", null, 95f, 0.015f);
+            // endless play, today's shared board, then the shop
+            var play = PillButton("Play", root, Yellow, new Vector2(0.5f, 0.445f), Vector2.zero, new Vector2(460f, 200f), "play", null, 105f, 0.035f);
+            var daily = PillButton("Daily", root, Pink, new Vector2(0.5f, 0.35f), Vector2.zero, new Vector2(600f, 150f), null, "DAILY", 56f, 0.02f);
+            var dailyLabel = daily.transform.Find("Label").GetComponent<TMP_Text>();
+            var shop = PillButton("Shop", root, Cyan, new Vector2(0.5f, 0.268f), Vector2.zero, new Vector2(300f, 130f), "cart", null, 80f, 0.0f);
 
-            Glow(root, Yellow, new Vector2(0.5f, 0.15f), new Vector2(0f, 20f), new Vector2(320f, 360f), 0.28f);
-            Icon(root, "trophy", Yellow, new Vector2(0.5f, 0.15f), new Vector2(0f, 55f), 130f);
-            var best = Text("Best", root, "0", 110f, Yellow, new Vector2(0.5f, 0.15f), new Vector2(0f, -70f), new Vector2(500f, 140f), _glowYellow);
+            Glow(root, Yellow, new Vector2(0.5f, 0.135f), new Vector2(0f, 20f), new Vector2(320f, 360f), 0.28f);
+            Icon(root, "trophy", Yellow, new Vector2(0.5f, 0.135f), new Vector2(0f, 55f), 120f);
+            var best = Text("Best", root, "0", 100f, Yellow, new Vector2(0.5f, 0.135f), new Vector2(0f, -65f), new Vector2(500f, 130f), _glowYellow);
 
             var screen = root.gameObject.AddComponent<MenuScreen>();
             Wire(screen, "playButton", play);
+            Wire(screen, "dailyButton", daily);
+            Wire(screen, "dailyLabel", dailyLabel);
             Wire(screen, "shopButton", shop);
             Wire(screen, "settingsButton", settings);
             Wire(screen, "stars", stars);
@@ -99,13 +103,29 @@ namespace Balls99.EditorTools
         {
             var root = ScreenRoot("Hud", parent);
             var stars = StarCounter(root);
-            var score = Text("Score", root, "0", 170f, Color.white, TopCenter, new Vector2(0f, -120f), new Vector2(600f, 200f), _glowPink);
+            var score = Text("Score", root, "0", 150f, Color.white, TopCenter, new Vector2(0f, -110f), new Vector2(700f, 180f), _glowPink);
+            var row = Text("Row", root, "ROW 1", 44f, new Color(0.7f, 0.9f, 1f), TopCenter, new Vector2(0f, -212f), new Vector2(400f, 60f));
             var pause = CircleButton("Pause", root, Violet, TopRight, new Vector2(-105f, -105f), 140f, "pause");
+
+            // groove meter: four pips that fill with consecutive PERFECT releases
+            var groove = Rect("Groove", root, TopCenter, new Vector2(0f, -272f), new Vector2(600f, 60f));
+            var grooveLabel = Text("Label", groove, "GROOVE x1", 42f, Yellow, Center, new Vector2(-70f, 0f), new Vector2(330f, 60f), _glowYellow);
+            var pips = new Image[4];
+            for (int i = 0; i < pips.Length; i++)
+            {
+                pips[i] = Img("Pip " + i, groove, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
+                Place(pips[i].rectTransform, Center, new Vector2(130f + i * 46f, 0f), new Vector2(30f, 30f));
+            }
+
+            var dailyTag = Rect("Daily Tag", root, TopLeft, new Vector2(165f, -185f), new Vector2(300f, 56f));
+            var tagBg = Slice(Img("Bg", dailyTag, Sprite("pill"), new Color(Pink.r, Pink.g, Pink.b, 0.35f)), 56f);
+            Stretch(tagBg.rectTransform);
+            var dailyLabel = Text("Label", dailyTag, "DAILY", 34f, Color.white, Center, Vector2.zero, new Vector2(300f, 56f), _glowPink);
 
             // the aim dots run up the middle of the board, so the hint stays out of their way:
             // the label sits in the gap above the board, the hand slides sideways under the launch ball
             var tutorial = Stretch(new GameObject("Tutorial", typeof(RectTransform)).GetComponent<RectTransform>(), root);
-            var label = Text("Label", tutorial, "SLIDE TO SHOOT", 64f, new Color(0.85f, 1f, 1f), TopCenter, new Vector2(0f, -300f), new Vector2(800f, 90f));
+            var label = Text("Label", tutorial, "SLIDE TO AIM  \u2022  RELEASE ON THE BEAT", 46f, new Color(0.85f, 1f, 1f), TopCenter, new Vector2(0f, -345f), new Vector2(1000f, 70f));
             label.gameObject.AddComponent<Pulse>();
             var handRoot = Rect("Hand", tutorial, new Vector2(0.5f, 0f), new Vector2(0f, 95f), new Vector2(160f, 160f));
             Glow(handRoot, Cyan, Center, Vector2.zero, new Vector2(240f, 240f), 0.22f);
@@ -123,6 +143,18 @@ namespace Balls99.EditorTools
 
             var screen = root.gameObject.AddComponent<HudScreen>();
             Wire(screen, "score", score);
+            Wire(screen, "row", row);
+            Wire(screen, "grooveLabel", grooveLabel);
+            var so = new SerializedObject(screen);
+            var pipsProp = so.FindProperty("groovePips");
+            pipsProp.arraySize = pips.Length;
+            for (int i = 0; i < pips.Length; i++) pipsProp.GetArrayElementAtIndex(i).objectReferenceValue = pips[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var judgement = Text("Judgement", root, "PERFECT", 96f, Yellow, new Vector2(0.5f, 0f), new Vector2(0f, 520f), new Vector2(1000f, 140f), _glowYellow);
+            judgement.fontStyle = FontStyles.Italic;
+            Wire(screen, "judgement", judgement);
+            Wire(screen, "dailyTag", dailyTag.gameObject);
+            Wire(screen, "dailyLabel", dailyLabel);
             Wire(screen, "stars", stars);
             Wire(screen, "pauseButton", pause);
             Wire(screen, "recallButton", recall);
@@ -150,11 +182,12 @@ namespace Balls99.EditorTools
         static GameOverPanel BuildGameOver(Transform parent)
         {
             var root = Popup("Game Over", parent, new Vector2(820f, 1120f), Pink, out var card);
-            Text("Title", card, "GAME OVER", 104f, Color.white, Center, new Vector2(0f, 430f), new Vector2(780f, 150f), _glowPink);
+            var title = Text("Title", card, "GAME OVER", 96f, Color.white, Center, new Vector2(0f, 430f), new Vector2(780f, 150f), _glowPink);
             var newBest = Text("New Best", card, "NEW BEST!", 64f, Yellow, Center, new Vector2(0f, 330f), new Vector2(600f, 100f), _glowYellow);
             newBest.gameObject.AddComponent<Pulse>();
             var score = Text("Score", card, "0", 240f, Color.white, Center, new Vector2(0f, 180f), new Vector2(700f, 260f), _glowCyan);
-            var best = Text("Best", card, "BEST 0", 70f, Yellow, Center, new Vector2(0f, 30f), new Vector2(700f, 110f), _glowYellow);
+            var best = Text("Best", card, "BEST 0", 64f, Yellow, Center, new Vector2(0f, 40f), new Vector2(760f, 100f), _glowYellow);
+            var stats = Text("Stats", card, "ROW 0", 44f, new Color(0.7f, 0.9f, 1f), Center, new Vector2(0f, -40f), new Vector2(760f, 70f));
 
             var revive = PillButton("Revive", card, Green, Center, new Vector2(0f, -150f), new Vector2(560f, 160f), null, "REVIVE", 64f, 0.025f);
             var reviveLabel = revive.transform.Find("Label").GetComponent<TMP_Text>();
@@ -167,6 +200,8 @@ namespace Balls99.EditorTools
 
             var panel = root.gameObject.AddComponent<GameOverPanel>();
             Wire(panel, "card", card);
+            Wire(panel, "title", title);
+            Wire(panel, "stats", stats);
             Wire(panel, "score", score);
             Wire(panel, "best", best);
             Wire(panel, "newBest", newBest.gameObject);

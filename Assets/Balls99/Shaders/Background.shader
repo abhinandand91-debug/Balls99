@@ -47,6 +47,7 @@ Shader "Balls99/Background"
             // set by CameraRig: viewport height of the board's far edge (0 = use _Horizon), 1 in the flat top-down view
             half _Balls99Horizon;
             half _Balls99Flat;
+            half _Balls99Beat;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -94,7 +95,7 @@ Shader "Balls99/Background"
                     col += step(0.85, rndF) * smoothstep(0.12, 0.0, length(sp - starF)) * twF * 0.8;
                     float2 g = float2(uv.x * aspect, uv.y - t * 0.02) * 9.0;
                     float2 gd = abs(frac(g) - 0.5);
-                    col += _GridColor.rgb * smoothstep(0.04, 0.0, 0.5 - max(gd.x, gd.y)) * 0.12;
+                    col += _GridColor.rgb * smoothstep(0.04, 0.0, 0.5 - max(gd.x, gd.y)) * (0.12 + 0.1 * _Balls99Beat);
                     return half4(col, 1);
                 }
 
@@ -121,7 +122,7 @@ Shader "Balls99/Background"
                     float stripeZone = saturate(1.0 - sv * 1.8);
                     float stripes = step(stripeZone * 0.55, frac(sv * 9.0 + t * 0.15));
                     half3 sun = lerp(_SunBottom.rgb, _SunTop.rgb, sv);
-                    col = lerp(col, sun, sunMask * stripes);
+                    col = lerp(col, sun * (1.0 + 0.18 * _Balls99Beat), sunMask * stripes);
                     col += _SunBottom.rgb * exp(-max(sd - _SunRadius, 0.0) * 22.0) * 0.25;
                 }
                 else
@@ -135,7 +136,7 @@ Shader "Balls99/Background"
                     float lineX = smoothstep(0.06 * (1.0 + depth), 0.0, min(gx, 1.0 - gx));
                     float fade = saturate(below * 3.5);
                     col = lerp(_HorizonColor.rgb * 0.6, _FloorColor.rgb, saturate(below * 4.0));
-                    col += _GridColor.rgb * max(lineX, lineZ) * fade * 0.55;
+                    col += _GridColor.rgb * max(lineX, lineZ) * fade * (0.55 + 0.35 * _Balls99Beat);
                 }
 
                 // horizon glow line

@@ -10,6 +10,12 @@ custom URP shaders and sprites drawn from code. No Asset Store content.
 - **SFX:** everything is synthesised at startup (`Runtime/Synth.cs`: oscillators, filter, envelopes, echo). Hits and breaks climb a pentatonic ladder during a volley, so combos sound higher. There's a bass-thump break, an arpeggio pickup, a bell star and a riser for combos. An original 4-bar synthwave music loop renders on a worker thread. Sound, music and vibration each have a toggle in Settings.
 - **UI:** dark glass widgets with neon outlines and glow, TMP glow font presets (cyan/pink/yellow), and a chrome-gradient italic logo.
 
+## Rhythm and Daily (the hook)
+- **Rhythm volleys:** `BeatClock` runs on the audio DSP clock at the music's 100 BPM, adjusted for output latency, and the music loop is scheduled onto its bar lines. Each release is judged: **PERFECT** (within ±75 ms) volleys hit for 2 damage and raise the groove multiplier x1→x4; **GOOD** (within ±150 ms) keeps it; **OFF BEAT** resets it to x1.
+- **Cues:** a gold approach ring shrinks onto the launch ball and lands on the beat. The pucks, grid, sun, floor, aim dots and groove meter all pulse with the music, and a banner shows each judgement.
+- **Points:** each hp of damage and each break (+5) is multiplied by the groove; a PERFECT release adds a 25 × groove bonus. The HUD shows points large, plus the row and groove.
+- **Daily:** `DailySeed` seeds the row generator from the UTC date, so everyone gets the same board. Today's best is tracked separately, and revive is disabled to keep it fair.
+
 ## Boot and camera
 - **Boot scene** (`Scenes/Boot.unity`, first in the build): synthwave backdrop and a neon loader. The two "9" rings drop in with a bounce and the title pops in. A glowing ball hops along the progress bar with a trail, and tips cycle underneath. `BootLoader` streams the Game scene asynchronously, holds activation for a short minimum so the intro plays, then fades to black, and `SceneFader` fades the game in.
 - **Views:** **Flat** (default) looks straight down with a narrow lens, like a clean 2D playfield where the pucks keep a hint of depth. **3D VIEW** in Settings switches to the inclined synthwave view. The choice is saved.

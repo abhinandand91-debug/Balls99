@@ -49,6 +49,7 @@ namespace Balls99.Data
         public Material shadowMaterial;
         public Material aimDotMaterial;
         public Material trailMaterial;
+        public Material beatRingMaterial;
 
         public int TierOf(int hp)
         {

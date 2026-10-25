@@ -92,3 +92,4 @@ MonoBehaviour:
   shadowMaterial: {fileID: 2100000, guid: eb4aeb7233e4c45c6b3d2ec060dff71e, type: 2}
   aimDotMaterial: {fileID: 2100000, guid: c22ed965814ea4b8ea95509ec7472de2, type: 2}
   trailMaterial: {fileID: 2100000, guid: 0d7562312ba4d4ba1990be4bf37d8c88, type: 2}
+  beatRingMaterial: {fileID: 2100000, guid: efb0e107265184c31b1dfcf4f958eabe, type: 2}

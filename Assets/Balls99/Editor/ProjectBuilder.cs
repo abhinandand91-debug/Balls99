@@ -251,7 +251,7 @@ namespace Balls99.EditorTools
         sealed class Mats
         {
             public Material block, flash, blockGlow, ball, ballGlow, trail, rail, railTop, railGlow, railGlowPink,
-                board, background, aimDot, line, lineGlow, ring, star, spark, shard, shockwave, bgParticle;
+                board, background, aimDot, line, lineGlow, ring, star, spark, shard, shockwave, bgParticle, beatRing;
         }
 
         static Mats BuildMaterials()
@@ -292,6 +292,7 @@ namespace Balls99.EditorTools
             m.star = Mat("StarPickup", unlit, mat => { Additive(mat); mat.mainTexture = Tex("star"); mat.SetColor("_Color", Yellow); });
             m.spark = Mat("Spark", unlit, mat => { Additive(mat); mat.mainTexture = Tex("spark"); mat.SetColor("_Color", Color.white); });
             m.shard = Mat("Shard", unlit, mat => { Opaque(mat); mat.SetColor("_Color", Color.white); });
+            m.beatRing = Mat("BeatRing", unlit, mat => { Additive(mat); mat.mainTexture = Tex("ring_soft"); mat.SetColor("_Color", new Color(1f, 0.85f, 0.35f, 0.85f)); });
             m.shockwave = Mat("Shockwave", unlit, mat => { Additive(mat); mat.mainTexture = Tex("ring_soft"); mat.SetColor("_Color", Color.white); });
             m.bgParticle = Mat("BackgroundParticle", unlit, mat => { Additive(mat); mat.mainTexture = Tex("spark"); mat.SetColor("_Color", new Color(1f, 0.7f, 1f, 0.6f)); });
             AssetDatabase.SaveAssets();
@@ -355,6 +356,7 @@ namespace Balls99.EditorTools
             cfg.shadowMaterial = m.ballGlow;
             cfg.aimDotMaterial = m.aimDot;
             cfg.trailMaterial = m.trail;
+            cfg.beatRingMaterial = m.beatRing;
             cfg.blockPalette = new[]
             {
                 new Color(1f, 0.2f, 0.45f), new Color(1f, 0.5f, 0.12f), new Color(1f, 0.9f, 0.15f), new Color(0.45f, 1f, 0.25f),

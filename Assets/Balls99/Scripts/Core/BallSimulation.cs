@@ -5,8 +5,9 @@ namespace Balls99.Core
 {
     public interface ISimulationListener
     {
-        /// <summary>A ball hit a block. hpLeft == 0 means the block was destroyed (the cell is already empty).</summary>
-        void OnBlockHit(int row, int col, int hpLeft, Vector2 contact);
+        /// <summary>A ball hit a block. hpLeft == 0 means the block was destroyed (the cell is already empty).
+        /// <paramref name="damage"/> is the hp actually removed.</summary>
+        void OnBlockHit(int row, int col, int hpLeft, int damage, Vector2 contact);
         void OnPickup(int row, int col, CellKind kind);
         void OnBallLanded(int ball, bool first);
     }
@@ -41,6 +42,8 @@ namespace Balls99.Core
         public bool HasGatherX { get; private set; }
         public bool AllLaunched => LaunchedCount == Count;
         public bool IsTurnComplete { get; private set; }
+        /// <summary>Hit points each ball impact removes (2 for an on-beat volley).</summary>
+        public int HitDamage { get; set; } = 1;
 
         public BallSimulation(BoardRules rules, BoardModel board, ISimulationListener listener)
         {
@@ -167,9 +170,10 @@ namespace Balls99.Core
                         if (vn >= 0f) continue; // already separating, no new impact
                         v -= 2f * vn * n;
                         bounced = true;
-                        int hp = --cell.hp;
+                        int dealt = Mathf.Min(HitDamage, cell.hp);
+                        int hp = cell.hp -= dealt;
                         if (hp <= 0) cell = default;
-                        _listener?.OnBlockHit(rr, cc, Mathf.Max(hp, 0), center + n * _rules.blockRadius);
+                        _listener?.OnBlockHit(rr, cc, Mathf.Max(hp, 0), dealt, center + n * _rules.blockRadius);
                     }
                     else if (d2 < pickR2)
                     {

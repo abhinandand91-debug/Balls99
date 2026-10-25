@@ -41,6 +41,7 @@ Shader "Balls99/Board"
             // set from code: 0..1 flash when rows move, 0..1 when blocks threaten the line
             half _Balls99GridPulse;
             half _Balls99Danger;
+            half _Balls99Beat;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; };
@@ -63,7 +64,7 @@ Shader "Balls99/Board"
                 float2 dist = abs(frac(g + 0.5) - 0.5);
                 float2 lines = 1.0 - smoothstep(_LineWidth - w * 0.5, _LineWidth + w, dist);
                 float grid = max(lines.x, lines.y) * step(_GridMinZ, i.positionWS.z);
-                half glow = 0.28 + 0.5 * _Balls99GridPulse;
+                half glow = 0.28 + 0.5 * _Balls99GridPulse + 0.22 * _Balls99Beat;
                 col += _GridColor.rgb * grid * glow;
 
                 // soft side vignette

@@ -15,6 +15,9 @@ namespace Balls99.Runtime
         public bool music = true;
         public bool haptics = true;
         public bool tiltedView;
+        public string dailyKey = "";
+        public int dailyBest;
+        public int perfectsTotal;
         public bool tutorialDone;
     }
 
