@@ -1,0 +1,121 @@
+using Balls99.Boot;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace Balls99.EditorTools
+{
+    /// <summary>Boot scene: synthwave backdrop + neon loader that streams in the Game scene.</summary>
+    public static partial class ProjectBuilder
+    {
+        static void BuildBootScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            LoadFonts(); // opening a scene can unload the cached font handles
+
+            var camGo = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
+            camGo.tag = "MainCamera";
+            var cam = camGo.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.02f, 0f, 0.06f);
+            cam.allowHDR = false;
+            cam.transform.SetPositionAndRotation(new Vector3(0f, 0f, -10f), Quaternion.identity);
+            camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
+            AddVolume();
+
+            var background = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}/Background.mat");
+            var bg = new GameObject("Background", typeof(MeshFilter), typeof(MeshRenderer), typeof(Balls99.Runtime.BackgroundView));
+            bg.GetComponent<MeshRenderer>().sharedMaterial = background;
+            var particles = new Mats { bgParticle = AssetDatabase.LoadAssetAtPath<Material>($"{Materials}/BackgroundParticle.mat") };
+            BuildBackgroundParticles(particles);
+            var bgParticles = GameObject.Find("Background Particles").transform;
+            bgParticles.position = new Vector3(0f, 0f, 6f); // in front of this camera instead of under a board
+            var shape = bgParticles.GetComponent<ParticleSystem>().shape;
+            shape.scale = new Vector3(14f, 24f, 0.2f);
+
+            new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+
+            var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.matchWidthOrHeight = 0f;
+            var root = canvasGo.transform;
+
+            // logo
+            var logo = Rect("Logo", root, new Vector2(0.5f, 0.7f), Vector2.zero, new Vector2(700f, 520f));
+            var ringA = LogoRing(logo, Pink, new Vector2(-105f, 80f), _glowPink);
+            var ringB = LogoRing(logo, Cyan, new Vector2(105f, 105f), _glowCyan);
+            var titleRoot = Rect("Title", logo, Center, new Vector2(0f, -130f), new Vector2(820f, 250f));
+            var titleGroup = titleRoot.gameObject.AddComponent<CanvasGroup>();
+            var title = Text("Balls", titleRoot, "BALLS", 210f, Color.white, Center, Vector2.zero, new Vector2(820f, 250f), _glowPink);
+            title.rectTransform.localEulerAngles = new Vector3(0f, 0f, 4f);
+            title.fontStyle = TMPro.FontStyles.Italic;
+            title.enableVertexGradient = true;
+            title.colorGradient = new TMPro.VertexGradient(Color.white, Color.white, new Color(1f, 0.55f, 0.95f), new Color(0.55f, 0.85f, 1f));
+
+            // progress bar
+            var bar = Rect("Loader", root, new Vector2(0.5f, 0.22f), Vector2.zero, new Vector2(660f, 44f));
+            var barGlow = Slice(Img("Glow", bar, Sprite("pill_glow"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.35f)), 120f);
+            Place(barGlow.rectTransform, Center, Vector2.zero, new Vector2(760f, 120f));
+            var track = Slice(Img("Track", bar, Sprite("pill"), Ink), 44f);
+            Stretch(track.rectTransform);
+            var fillRt = Rect("Fill", bar, Vector2.zero, Vector2.zero, Vector2.zero);
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = new Vector2(0.001f, 1f);
+            fillRt.pivot = new Vector2(0f, 0.5f);
+            fillRt.offsetMin = new Vector2(6f, 6f);
+            fillRt.offsetMax = new Vector2(-6f, -6f);
+            var fill = Slice(Img("Fill Image", fillRt, Sprite("pill"), Pink), 32f);
+            Stretch(fill.rectTransform);
+            var outline = Slice(Img("Outline", bar, Sprite("pill_outline"), Cyan), 44f);
+            Stretch(outline.rectTransform);
+
+            // hopping ball above the bar with a fading trail
+            var runnerTrack = Rect("Runner Track", bar, Center, new Vector2(0f, 52f), new Vector2(660f, 10f));
+            var trail = new Image[8];
+            for (int i = trail.Length - 1; i >= 0; i--)
+            {
+                trail[i] = Img("Trail " + i, runnerTrack, Sprite("circle"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f));
+                Place(trail[i].rectTransform, Center, Vector2.zero, new Vector2(30f, 30f));
+            }
+            var runner = Rect("Runner", runnerTrack, Center, Vector2.zero, new Vector2(46f, 46f));
+            var runnerGlow = Img("Glow", runner, Sprite("glow"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.8f));
+            Place(runnerGlow.rectTransform, Center, Vector2.zero, new Vector2(130f, 130f));
+            var runnerBall = Img("Ball", runner, Sprite("ball"), Color.white);
+            Stretch(runnerBall.rectTransform);
+
+            var percent = Text("Percent", bar, "0%", 64f, Yellow, Center, new Vector2(0f, -78f), new Vector2(300f, 90f), _glowYellow);
+            var tip = Text("Tip", root, "", 38f, new Color(0.8f, 0.95f, 1f), new Vector2(0.5f, 0.12f), Vector2.zero, new Vector2(1000f, 80f));
+            tip.textWrappingMode = TMPro.TextWrappingModes.Normal;
+
+            var fader = Img("Fader", root, null, new Color(0f, 0f, 0f, 0f));
+            Stretch(fader.rectTransform);
+
+            var view = canvasGo.AddComponent<LoaderView>();
+            Wire(view, "ringA", ringA);
+            Wire(view, "ringB", ringB);
+            Wire(view, "title", titleRoot);
+            Wire(view, "titleGroup", titleGroup);
+            Wire(view, "barArea", runnerTrack);
+            Wire(view, "fill", fillRt);
+            Wire(view, "runner", runner);
+            var so = new SerializedObject(view);
+            var trailProp = so.FindProperty("trail");
+            trailProp.arraySize = trail.Length;
+            for (int i = 0; i < trail.Length; i++) trailProp.GetArrayElementAtIndex(i).objectReferenceValue = trail[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Wire(view, "percent", percent);
+            Wire(view, "tip", tip);
+            Wire(view, "fader", fader);
+
+            var loader = new GameObject("Boot").AddComponent<BootLoader>();
+            Wire(loader, "view", view);
+
+            EditorSceneManager.SaveScene(scene, BootScenePath);
+        }
+    }
+}

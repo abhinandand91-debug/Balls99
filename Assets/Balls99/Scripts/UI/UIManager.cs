@@ -1,0 +1,90 @@
+using Balls99.Runtime;
+using UnityEngine;
+
+namespace Balls99.UI
+{
+    /// <summary>Routes game state to screens. Screens talk to the game through the controller's public API.</summary>
+    public sealed class UIManager : MonoBehaviour
+    {
+        [SerializeField] GameController game;
+        [SerializeField] MenuScreen menu;
+        [SerializeField] HudScreen hud;
+        [SerializeField] PausePanel pause;
+        [SerializeField] GameOverPanel gameOver;
+        [SerializeField] ShopPanel shop;
+        [SerializeField] SettingsPanel settings;
+
+        public GameController Game => game;
+
+        void Awake()
+        {
+            menu.Init(this);
+            hud.Init(this);
+            pause.Init(this);
+            gameOver.Init(this);
+            shop.Init(this);
+            settings.Init(this);
+            foreach (var p in new UIPanel[] { menu, hud, pause, gameOver, shop, settings }) p.Hide();
+            game.StateChanged += OnStateChanged;
+        }
+
+        void OnDestroy()
+        {
+            if (game != null) game.StateChanged -= OnStateChanged;
+        }
+
+        void OnStateChanged(GameState state)
+        {
+            switch (state)
+            {
+                case GameState.Menu:
+                    hud.Hide(); pause.Hide(); gameOver.Hide();
+                    menu.Show();
+                    break;
+                case GameState.GameOver:
+                    gameOver.Show();
+                    break;
+                default:
+                    menu.Hide(); gameOver.Hide();
+                    if (shop.IsVisible) shop.Hide();
+                    if (settings.IsVisible) settings.Hide();
+                    if (!hud.IsVisible) hud.Show();
+                    break;
+            }
+        }
+
+        public void OpenPause() { game.SetPaused(true); pause.Show(); }
+        public void ClosePause() { pause.Hide(); game.SetPaused(false); }
+        public void OpenShop() => shop.Show();
+        public void OpenSettings() => settings.Show();
+
+        public void Play() => game.StartGame();
+
+        public void Restart()
+        {
+            pause.Hide();
+            game.StartGame();
+        }
+
+        public void Home()
+        {
+            pause.Hide();
+            game.GoToMenu();
+        }
+
+#if UNITY_ANDROID || UNITY_EDITOR
+        void Update()
+        {
+            // Android back button / Escape
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+            if (shop.IsVisible) shop.Hide();
+            else if (settings.IsVisible) settings.Hide();
+            else if (pause.IsVisible) ClosePause();
+            else if (game.State == GameState.Aiming || game.State == GameState.Shooting || game.State == GameState.Advancing) OpenPause();
+            else if (game.State == GameState.GameOver) Home();
+            else Application.Quit();
+        }
+#endif
+    }
+}

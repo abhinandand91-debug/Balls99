@@ -1,0 +1,11 @@
+{
+    "name": "Balls99.Tests.PlayMode",
+    "rootNamespace": "Balls99.Tests",
+    "references": ["Balls99.Runtime", "Unity.TextMeshPro", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}

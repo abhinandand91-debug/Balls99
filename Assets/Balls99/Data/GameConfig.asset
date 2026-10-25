@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7e8f838cd3e94117b63e95c2eafbd03, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Balls99.Runtime::Balls99.Data.GameConfig
+  board:
+    columns: 7
+    rows: 10
+    cellSize: 1
+    launchGap: 1.6
+    blockRadius: 0.37
+    ballRadius: 0.12
+    pickupRadius: 0.22
+    ballSpeed: 15
+    minVerticalRatio: 0.1
+    maxAimAngle: 80
+    gatherSpeed: 18
+  rows:
+    minBlocks: 1
+    maxBlocksAtStart: 3
+    levelsPerExtraBlock: 6
+    doubleHpFromLevel: 6
+    doubleHpChance: 0.25
+    starChance: 0.3
+  launchInterval: 0.07
+  rowShiftDuration: 0.28
+  speedUpAfter:
+  - 6
+  - 12
+  speedUpMultiplier:
+  - 2
+  - 3
+  reviveCost: 20
+  blockPalette:
+  - {r: 1, g: 0.2, b: 0.45, a: 1}
+  - {r: 1, g: 0.5, b: 0.12, a: 1}
+  - {r: 1, g: 0.9, b: 0.15, a: 1}
+  - {r: 0.45, g: 1, b: 0.25, a: 1}
+  - {r: 0.1, g: 0.95, b: 1, a: 1}
+  - {r: 0.3, g: 0.5, b: 1, a: 1}
+  - {r: 0.68, g: 0.32, b: 1, a: 1}
+  - {r: 1, g: 0.25, b: 0.95, a: 1}
+  skins:
+  - id: white
+    color: {r: 1, g: 1, b: 1, a: 1}
+    price: 0
+  - id: cyan
+    color: {r: 0.15, g: 0.95, b: 1, a: 1}
+    price: 15
+  - id: pink
+    color: {r: 1, g: 0.2, b: 0.75, a: 1}
+    price: 25
+  - id: lime
+    color: {r: 0.7, g: 1, b: 0.3, a: 1}
+    price: 35
+  - id: sun
+    color: {r: 1, g: 0.88, b: 0.2, a: 1}
+    price: 45
+  - id: violet
+    color: {r: 0.62, g: 0.32, b: 1, a: 1}
+    price: 60
+  - id: ember
+    color: {r: 1, g: 0.45, b: 0.1, a: 1}
+    price: 75
+  - id: laser
+    color: {r: 1, g: 0.15, b: 0.25, a: 1}
+    price: 90
+  - id: ocean
+    color: {r: 0.25, g: 0.45, b: 1, a: 1}
+    price: 110
+  - id: mint
+    color: {r: 0.2, g: 1, b: 0.6, a: 1}
+    price: 130
+  - id: gold
+    color: {r: 1, g: 0.75, b: 0.25, a: 1}
+    price: 160
+  - id: ultra
+    color: {r: 0.85, g: 0.4, b: 1, a: 1}
+    price: 200
+  ballMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  quadMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  ballMaterial: {fileID: 2100000, guid: 0ecb0a1b9835246409bc4e62d189e31c, type: 2}
+  shadowMaterial: {fileID: 2100000, guid: eb4aeb7233e4c45c6b3d2ec060dff71e, type: 2}
+  aimDotMaterial: {fileID: 2100000, guid: c22ed965814ea4b8ea95509ec7472de2, type: 2}
+  trailMaterial: {fileID: 2100000, guid: 0d7562312ba4d4ba1990be4bf37d8c88, type: 2}
