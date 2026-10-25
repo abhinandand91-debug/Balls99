@@ -1,4 +1,4 @@
-# 99 Balls 3D (portrait, Android) — Unity 6000.3.10f1, URP 17.3
+# Neon Drop (portrait, Android) — Unity 6000.3.10f1, URP 17.3
 
 A portrait remake of the 99 Balls 3D playable, built only from Unity primitives (sphere, cylinder, quad, cube),
 custom URP shaders and sprites drawn from code. No Asset Store content.
@@ -85,5 +85,5 @@ Tune gameplay in `Assets/Balls99/Data/GameConfig.asset`. If you rebuild, re-appl
 ## Fonts
 The original's display font is the game's own asset and is not available, so this uses **Baloo 2 ExtraBold** (SIL OFL, licence in `Fonts/OFL.txt`). It is the closest free heavy, rounded match. To use a different font, drop a TTF in `Assets/Balls99/Fonts`, point `FontTtf` in `ProjectBuilder` at it, delete the old `SDF` asset and rebuild.
 
-## Before publishing
-"99 Balls" is another studio's game name. Rename the product (`ProjectBuilder.ApplyProjectSettings` and the menu logo) before you put this on Google Play.
+## Name and package
+The game ships as **Neon Drop** (`com.neondrop.game`), set in `ProjectBuilder.ApplyProjectSettings`. The menu and boot screens use `Art/Branding/neon_drop_logo.png`. The repository and C# namespaces still use the working name `Balls99`.

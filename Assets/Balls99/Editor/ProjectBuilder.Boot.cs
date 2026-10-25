@@ -46,16 +46,16 @@ namespace Balls99.EditorTools
             var root = canvasGo.transform;
 
             // logo
-            var logo = Rect("Logo", root, new Vector2(0.5f, 0.7f), Vector2.zero, new Vector2(700f, 520f));
-            var ringA = LogoRing(logo, Pink, new Vector2(-105f, 80f), _glowPink);
-            var ringB = LogoRing(logo, Cyan, new Vector2(105f, 105f), _glowCyan);
-            var titleRoot = Rect("Title", logo, Center, new Vector2(0f, -130f), new Vector2(820f, 250f));
+            // logo drops in with a bounce; the halo behind it pops in once it lands
+            var logo = Rect("Logo", root, new Vector2(0.5f, 0.7f), Vector2.zero, new Vector2(1000f, 500f));
+            var titleRoot = Rect("Halo", logo, Center, new Vector2(0f, -20f), new Vector2(760f, 520f));
             var titleGroup = titleRoot.gameObject.AddComponent<CanvasGroup>();
-            var title = Text("Balls", titleRoot, "BALLS", 210f, Color.white, Center, Vector2.zero, new Vector2(820f, 250f), _glowPink);
-            title.rectTransform.localEulerAngles = new Vector3(0f, 0f, 4f);
-            title.fontStyle = TMPro.FontStyles.Italic;
-            title.enableVertexGradient = true;
-            title.colorGradient = new TMPro.VertexGradient(Color.white, Color.white, new Color(1f, 0.55f, 0.95f), new Color(0.55f, 0.85f, 1f));
+            Glow(titleRoot, Pink, Center, Vector2.zero, new Vector2(760f, 520f), 0.3f);
+            Glow(titleRoot, Cyan, Center, new Vector2(0f, 120f), new Vector2(360f, 360f), 0.25f);
+            var ringA = Rect("Logo Image", logo, Center, Vector2.zero, new Vector2(1000f, 500f));
+            var logoImg = Img("Neon Drop", ringA, LogoSprite(), Color.white);
+            logoImg.preserveAspect = true;
+            Stretch(logoImg.rectTransform);
 
             // progress bar
             var bar = Rect("Loader", root, new Vector2(0.5f, 0.22f), Vector2.zero, new Vector2(660f, 44f));
@@ -97,7 +97,7 @@ namespace Balls99.EditorTools
 
             var view = canvasGo.AddComponent<LoaderView>();
             Wire(view, "ringA", ringA);
-            Wire(view, "ringB", ringB);
+            Wire(view, "ringB", (Object)null);
             Wire(view, "title", titleRoot);
             Wire(view, "titleGroup", titleGroup);
             Wire(view, "barArea", runnerTrack);

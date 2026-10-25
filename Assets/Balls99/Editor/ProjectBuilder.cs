@@ -150,9 +150,9 @@ namespace Balls99.EditorTools
 
         static void ApplyProjectSettings()
         {
-            PlayerSettings.productName = "99 Balls 3D";
-            PlayerSettings.companyName = "Balls99";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.balls99.game");
+            PlayerSettings.productName = "Neon Drop";
+            PlayerSettings.companyName = "Neon Drop";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.neondrop.game");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -387,6 +387,26 @@ namespace Balls99.EditorTools
         }
 
         static Sprite Sprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFactory.Dir}/{name}.png");
+
+        const string LogoPath = "Assets/Balls99/Art/Branding/neon_drop_logo.png";
+
+        /// <summary>Full-colour brand art used on the canvas (kept out of the tintable UI atlas).</summary>
+        static Sprite LogoSprite()
+        {
+            var importer = AssetImporter.GetAtPath(LogoPath) as TextureImporter;
+            if (importer == null) return null;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+        }
 
         /// <summary>
         /// The source texture for world materials. Never use sprite.texture here: once a sprite is packed into the UI

@@ -77,14 +77,7 @@ namespace Balls99.EditorTools
             var settings = CircleButton("Settings", root, Violet, TopRight, new Vector2(-105f, -105f), 140f, "gear");
 
             // logo: two neon "9" rings over a chrome-gradient BALLS word
-            var logo = Rect("Logo", root, new Vector2(0.5f, 0.68f), Vector2.zero, new Vector2(700f, 520f));
-            LogoRing(logo, Pink, new Vector2(-105f, 80f), _glowPink);
-            LogoRing(logo, Cyan, new Vector2(105f, 105f), _glowCyan);
-            var title = Text("Balls", logo, "BALLS", 210f, Color.white, Center, new Vector2(0f, -130f), new Vector2(820f, 250f), _glowPink);
-            title.rectTransform.localEulerAngles = new Vector3(0f, 0f, 4f);
-            title.fontStyle = FontStyles.Italic;
-            title.enableVertexGradient = true;
-            title.colorGradient = new VertexGradient(Color.white, Color.white, new Color(1f, 0.55f, 0.95f), new Color(0.55f, 0.85f, 1f));
+            BrandLogo(root, new Vector2(0.5f, 0.68f));
 
             var play = PillButton("Play", root, Yellow, new Vector2(0.5f, 0.42f), Vector2.zero, new Vector2(460f, 210f), "play", null, 110f, 0.035f);
             var shop = PillButton("Shop", root, Cyan, new Vector2(0.5f, 0.315f), Vector2.zero, new Vector2(360f, 170f), "cart", null, 95f, 0.015f);
@@ -318,6 +311,18 @@ namespace Balls99.EditorTools
             t.alignment = TextAlignmentOptions.Left;
             t.rectTransform.pivot = new Vector2(0f, 0.5f);
             return t;
+        }
+
+        /// <summary>Neon Drop logo with a soft halo behind it; the image gently breathes.</summary>
+        static RectTransform BrandLogo(Transform parent, Vector2 anchor)
+        {
+            var root = Rect("Logo", parent, anchor, Vector2.zero, new Vector2(1000f, 500f));
+            Glow(root, Pink, Center, new Vector2(0f, -20f), new Vector2(760f, 520f), 0.22f);
+            var img = Img("Neon Drop", root, LogoSprite(), Color.white);
+            img.preserveAspect = true;
+            Stretch(img.rectTransform);
+            img.gameObject.AddComponent<Pulse>();
+            return root;
         }
 
         static RectTransform LogoRing(RectTransform parent, Color color, Vector2 pos, Material glowMat)

@@ -7,12 +7,15 @@ namespace Balls99.Boot
 {
     /// <summary>
     /// Neon loading animation, all on unscaled time from one Update:
-    /// the two "9" rings drop in with a bounce and then bob, the title pops in and breathes,
+    /// the logo drops in with a bounce and then bobs (an optional second piece follows a beat later),
+    /// the halo behind it pops in and breathes,
     /// a glowing ball hops along the progress bar leaving a fading trail, tips cycle underneath.
     /// </summary>
     public sealed class LoaderView : MonoBehaviour
     {
+        [Tooltip("Main logo piece: drops in, then bobs.")]
         [SerializeField] RectTransform ringA;
+        [Tooltip("Optional second piece that follows a beat later.")]
         [SerializeField] RectTransform ringB;
         [SerializeField] RectTransform title;
         [SerializeField] CanvasGroup titleGroup;
@@ -45,7 +48,7 @@ namespace Balls99.Boot
         void Awake()
         {
             _ringAHome = ringA.anchoredPosition;
-            _ringBHome = ringB.anchoredPosition;
+            if (ringB != null) _ringBHome = ringB.anchoredPosition;
             _history = new Vector2[trail.Length];
             fader.color = new Color(0f, 0f, 0f, 0f);
             NextTip();
@@ -80,9 +83,12 @@ namespace Balls99.Boot
         {
             // rings: staggered drop with a bounce, then a gentle out-of-phase bob
             ringA.anchoredPosition = _ringAHome + Vector2.up * Drop(_time) + Vector2.up * Bob(_time, 0f);
-            ringB.anchoredPosition = _ringBHome + Vector2.up * Drop(_time - 0.14f) + Vector2.up * Bob(_time, 1.7f);
             ringA.localScale = Squash(_time);
-            ringB.localScale = Squash(_time - 0.14f);
+            if (ringB != null)
+            {
+                ringB.anchoredPosition = _ringBHome + Vector2.up * Drop(_time - 0.14f) + Vector2.up * Bob(_time, 1.7f);
+                ringB.localScale = Squash(_time - 0.14f);
+            }
 
             // title: pop in after the rings land, then breathe
             float tt = Mathf.Clamp01((_time - 0.45f) / 0.35f);
