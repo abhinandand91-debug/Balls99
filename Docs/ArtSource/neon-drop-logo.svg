@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="700" viewBox="0 0 1400 700" fill="none">
+  <style>
+    @font-face { font-family: "Baloo 2"; src: url("/fonts/Baloo2-ExtraBold.ttf"); font-weight: 800; }
+  </style>
+  <defs>
+    <linearGradient id="title" x1="700" y1="452" x2="700" y2="648" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white"/><stop offset=".44" stop-color="#FFE0F4"/><stop offset="1" stop-color="#FF33BF"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(659 115) rotate(49) scale(105)">
+      <stop stop-color="white"/><stop offset=".2" stop-color="#C9FCFF"/><stop offset=".55" stop-color="#26F2FF"/><stop offset="1" stop-color="#006F7A"/>
+    </radialGradient>
+    <linearGradient id="puck" x1="700" y1="268" x2="700" y2="407" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#281240"/><stop offset="1" stop-color="#0D031F"/>
+    </linearGradient>
+    <filter id="cyanGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="22" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="pinkGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="20" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="textGlow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path d="M700 56v91" stroke="#26F2FF" stroke-width="20" stroke-linecap="round" opacity=".32" filter="url(#cyanGlow)"/>
+  <circle cx="700" cy="164" r="72" fill="url(#ball)" stroke="#B9FBFF" stroke-width="8" filter="url(#cyanGlow)"/>
+  <circle cx="676" cy="141" r="13" fill="white"/>
+  <path d="M700 245c0 0-32 40-32 65 0 20 14 34 32 34s32-14 32-34c0-25-32-65-32-65Z" fill="#FF33BF" opacity=".9" filter="url(#pinkGlow)"/>
+  <ellipse cx="700" cy="356" rx="170" ry="72" fill="#FF33BF" opacity=".22" filter="url(#pinkGlow)"/>
+  <path d="M530 347v48c0 46 76 82 170 82s170-36 170-82v-48H530Z" fill="#0D031F" stroke="#9E52FF" stroke-width="12"/>
+  <ellipse cx="700" cy="347" rx="170" ry="72" fill="url(#puck)" stroke="#FF33BF" stroke-width="16" filter="url(#pinkGlow)"/>
+  <ellipse cx="700" cy="347" rx="120" ry="42" fill="#080211" stroke="#26F2FF" stroke-width="8"/>
+  <text x="700" y="650" text-anchor="middle" fill="url(#title)" filter="url(#textGlow)" font-family="'Baloo 2',sans-serif" font-size="188" font-style="italic" font-weight="800" letter-spacing="-7">NEON DROP</text>
+</svg>

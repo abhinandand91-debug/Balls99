@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="body" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(178 142) rotate(48) scale(337)">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".22" stop-color="#ECECEC"/>
+      <stop offset=".58" stop-color="#B8B8B8"/>
+      <stop offset=".84" stop-color="#777777"/>
+      <stop offset="1" stop-color="#454545"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="256" y1="328" x2="256" y2="474" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1C1C1C" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1C1C1C" stop-opacity=".58"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(164 132) rotate(38) scale(72 54)">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".46" stop-color="#FFFFFF" stop-opacity=".96"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="sphere">
+      <circle cx="256" cy="256" r="220"/>
+    </clipPath>
+  </defs>
+  <circle cx="256" cy="256" r="220" fill="url(#body)"/>
+  <g clip-path="url(#sphere)">
+    <ellipse cx="256" cy="412" rx="212" ry="104" fill="url(#rim)"/>
+    <ellipse cx="164" cy="132" rx="72" ry="54" fill="url(#shine)"/>
+    <ellipse cx="151" cy="118" rx="25" ry="18" fill="white"/>
+  </g>
+</svg>

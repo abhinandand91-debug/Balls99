@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="side" x1="256" y1="258" x2="256" y2="414" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#26F2FF"/>
+      <stop offset=".28" stop-color="#147B9A"/>
+      <stop offset=".74" stop-color="#361064"/>
+      <stop offset="1" stop-color="#9E52FF"/>
+    </linearGradient>
+    <radialGradient id="cap" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(190 174) rotate(51) scale(259 208)">
+      <stop stop-color="#312047"/>
+      <stop offset=".34" stop-color="#160A29"/>
+      <stop offset="1" stop-color="#080212"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="110" y1="133" x2="399" y2="332" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C8FCFF"/>
+      <stop offset=".22" stop-color="#26F2FF"/>
+      <stop offset=".68" stop-color="#1888B0"/>
+      <stop offset="1" stop-color="#9E52FF"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="256" y1="130" x2="256" y2="306" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity=".28"/>
+      <stop offset=".32" stop-color="#26F2FF" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#03000D" stop-opacity=".72"/>
+    </linearGradient>
+    <filter id="sideGlow" x="-40%" y="-80%" width="180%" height="260%">
+      <feGaussianBlur stdDeviation="20" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="rimGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="11" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <ellipse cx="256" cy="388" rx="172" ry="48" fill="#9E52FF" opacity=".2" filter="url(#sideGlow)"/>
+
+  <path
+    d="M76 227v128c0 67 81 121 180 121s180-54 180-121V227H76Z"
+    fill="url(#side)"
+    stroke="#26F2FF"
+    stroke-width="10"
+    stroke-linejoin="round"
+    filter="url(#sideGlow)"
+  />
+  <path
+    d="M88 285v67c0 59 75 106 168 106s168-47 168-106v-67c-27 50-91 84-168 84S115 335 88 285Z"
+    fill="#090216"
+    opacity=".62"
+  />
+  <ellipse cx="256" cy="227" rx="180" ry="113" fill="url(#rim)" filter="url(#rimGlow)"/>
+  <ellipse cx="256" cy="227" rx="160" ry="93" fill="url(#cap)"/>
+  <ellipse cx="256" cy="227" rx="151" ry="84" fill="url(#bevel)" opacity=".62"/>
+
+  <path
+    d="M122 198c31-43 82-66 140-66 47 0 91 15 123 44"
+    stroke="white"
+    stroke-width="9"
+    stroke-linecap="round"
+    opacity=".55"
+  />
+  <path
+    d="M114 284c32 34 83 55 142 55 64 0 119-25 149-64"
+    stroke="#26F2FF"
+    stroke-width="8"
+    stroke-linecap="round"
+    opacity=".72"
+  />
+</svg>

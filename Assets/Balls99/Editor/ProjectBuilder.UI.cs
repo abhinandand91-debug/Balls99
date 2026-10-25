@@ -346,7 +346,9 @@ namespace Balls99.EditorTools
             var gloss = Img("Gloss", root.transform, Sprite("gloss"), new Color(1f, 1f, 1f, 0.45f));
             Place(gloss.rectTransform, new Vector2(1f, 1f), new Vector2(-size.y * 0.42f, -size.y * 0.42f), Vector2.one * size.y * 0.62f);
             var bright = Color.Lerp(neon, Color.white, 0.45f);
-            if (icon != null) Icon(root.transform, icon, bright, Center, new Vector2(icon == "play" ? 8f : 0f, 0f), contentSize);
+            // the generated play triangle needs an optical nudge; designer art in Art/Custom is already centred
+            bool nudgePlay = icon == "play" && !System.IO.File.Exists($"{SpriteFactory.CustomDir}/play.png");
+            if (icon != null) Icon(root.transform, icon, bright, Center, new Vector2(nudgePlay ? 8f : 0f, 0f), contentSize);
             if (label != null) Text("Label", root.transform, label, contentSize, Color.white, Center, Vector2.zero, size);
             return MakeButton(root.gameObject, glow, idle);
         }

@@ -301,6 +301,12 @@ namespace Balls99.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.spriteBorder = border;
+            // Full Rect: the atlas must not trim transparent margins, or 9-sliced sprites (pill_glow) lose their
+            // fade-out rows and show hard lines at their edges
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
         }
     }

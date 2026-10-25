@@ -162,6 +162,7 @@ namespace Balls99.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SplashScreen.showUnityLogo = false;
+            AppIcons.Apply();
 
             // One forward pass, no shadow maps, no HDR, no copies: the look comes from the custom shaders.
             foreach (var guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset"))

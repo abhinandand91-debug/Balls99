@@ -64,6 +64,11 @@ Data flows one way: `BallSimulation` → `ISimulationListener` (GameController) 
 - Views animate in a single owner `Update` (or enable their own `Update` only while animating). Every view is pooled.
 - URP is set to one forward pass with no shadow maps, HDR, depth or opaque texture, and 4x MSAA. Target frame rate is 60.
 
+## Custom art (UI revamp)
+- Designer PNGs live in `Assets/Balls99/Art/Custom/`. `SpriteFactory` uses them instead of drawing its own, scales their 9-slice borders to the exported size, and imports them as Full Rect so the atlas never trims their transparent margins (trimmed glows showed hard edge lines).
+- Branding is in `Assets/Balls99/Art/Branding/`. `AppIcons` sets the 1024 icon as the default/legacy/round icon and the 432 px foreground/background layers as the Android adaptive icon. Editable SVG sources are in `Docs/ArtSource/`.
+- The play icon only gets the +8 px optical nudge when it's the generated version; the designer's is already centred.
+
 ## Rebuilding generated content
 `Balls99 ▸ Build Project (assets + scene)` regenerates sprites, the TMP font asset, materials, config, prefabs and the scene.
 From the command line, run it as two editor launches:
