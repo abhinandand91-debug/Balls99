@@ -57,7 +57,12 @@ namespace Balls99.Runtime
 
         void Awake()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // browsers have no worker threads for Task.Run: render on the main thread (the boot loader hides the cost)
+            _musicJob = Task.FromResult(RenderMusic());
+#else
             _musicJob = Task.Run(RenderMusic);
+#endif
 
             int count = System.Enum.GetValues(typeof(Sfx)).Length;
             _clips = new AudioClip[count];
