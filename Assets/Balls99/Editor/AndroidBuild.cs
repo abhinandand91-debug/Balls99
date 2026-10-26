@@ -23,7 +23,14 @@ namespace Balls99.EditorTools
         [MenuItem("Balls99/Build Android App Bundle (AAB)")]
         public static void BuildAab() => Build(true);
 
-        static void Build(bool appBundle)
+        /// <summary>
+        /// Development APK that auto-connects to the Unity Profiler (USB via adb, or the same Wi-Fi). Debug-only:
+        /// slower than release and never for the store.
+        /// </summary>
+        [MenuItem("Balls99/Build Android APK (Profiling)")]
+        public static void BuildProfilingApk() => Build(false, profiling: true);
+
+        static void Build(bool appBundle, bool profiling = false)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
@@ -32,7 +39,11 @@ namespace Balls99.EditorTools
             ProjectBuilder.ApplyProjectSettings();
             EditorUserBuildSettings.buildAppBundle = appBundle;
             Directory.CreateDirectory(OutDir);
-            string file = $"{OutDir}/{PlayerSettings.productName.Replace(" ", "")}-{PlayerSettings.bundleVersion}.{(appBundle ? "aab" : "apk")}";
+            string suffix = profiling ? "-profiling" : "";
+            string file = $"{OutDir}/{PlayerSettings.productName.Replace(" ", "")}-{PlayerSettings.bundleVersion}{suffix}.{(appBundle ? "aab" : "apk")}";
+            EditorUserBuildSettings.development = profiling;
+            EditorUserBuildSettings.connectProfiler = profiling;
+            EditorUserBuildSettings.buildWithDeepProfilingSupport = false;
 
             var options = new BuildPlayerOptions
             {
@@ -40,7 +51,8 @@ namespace Balls99.EditorTools
                 locationPathName = file,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
-                options = BuildOptions.None,
+                // development + autoconnect: the player opens a profiler connection on launch
+                options = profiling ? BuildOptions.Development | BuildOptions.ConnectWithProfiler : BuildOptions.None,
             };
 
             var report = BuildPipeline.BuildPlayer(options);
