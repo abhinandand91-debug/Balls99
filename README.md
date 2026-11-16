@@ -30,38 +30,40 @@
 <!-- /showcase-header -->
 ## Technical notes
 
+### Technical notes
+
 A portrait remake of the 99 Balls 3D playable, built only from Unity primitives (sphere, cylinder, quad, cube),
 custom URP shaders and sprites drawn from code. No Asset Store content.
 
-### Look and sound (neon synthwave)
+#### Look and sound (neon synthwave)
 - **World:** synthwave sky (stars, striped sun, scrolling grid floor) whose horizon is locked to the board's far edge. Dark glass board with an anti-aliased cell grid that pulses on every row shift and glows red when blocks reach the last row. Neon tube rails that spill light onto the glass.
 - **Blocks and balls:** neon pucks (dark cap, bright rim, coloured light pool) that flash white and squash on hit. Energy balls with a light pool and a velocity streak, all GPU-instanced. URP bloom (quarter resolution) and a vignette.
 - **VFX:** one emit-only particle system each for stretched sparks, cube shards that bounce off the board, and flat shockwave rings. Combo popups at 3/5/8/12… breaks with a screen flash and camera shake. Green flash on revive, red on game over.
 - **SFX:** everything is synthesised at startup (`Runtime/Synth.cs`: oscillators, filter, envelopes, echo). Hits and breaks climb a pentatonic ladder during a volley, so combos sound higher. There's a bass-thump break, an arpeggio pickup, a bell star and a riser for combos. An original 4-bar synthwave music loop renders on a worker thread. Sound, music and vibration each have a toggle in Settings.
 - **UI:** dark glass widgets with neon outlines and glow, TMP glow font presets (cyan/pink/yellow), and a chrome-gradient italic logo.
 
-### Boot and camera
+#### Boot and camera
 - **Boot scene** (`Scenes/Boot.unity`, first in the build): synthwave backdrop and a neon loader. The two "9" rings drop in with a bounce and the title pops in. A glowing ball hops along the progress bar with a trail, and tips cycle underneath. `BootLoader` streams the Game scene asynchronously, holds activation for a short minimum so the intro plays, then fades to black, and `SceneFader` fades the game in.
 - **Views:** **Flat** (default) looks straight down with a narrow lens, like a clean 2D playfield where the pucks keep a hint of depth. **3D VIEW** in Settings switches to the inclined synthwave view. The choice is saved.
 - **Living camera:** while aiming, the camera orbits a couple of degrees towards your aim, a parallax that shows the sides of the pucks. Breaks punch the lens in (harder on combos), big hits shake, and a slow breathing drift keeps the frame from ever being static. World labels and stars billboard to whichever view is active.
 
-### Open and play
+#### Open and play
 1. Open this folder in Unity Hub with **6000.3.10f1** (Android Build Support is installed for it).
 2. Open `Assets/Balls99/Scenes/Boot.unity` (or `Game.unity` to skip the loader), set the Game view to a portrait size (for example 1080x1920), and press Play.
 3. Controls: press anywhere and slide sideways to aim, then release to shoot. The ↓ button recalls the balls. The game speeds up ×2 / ×3 after 6 s / 12 s.
 
-### Android build
+#### Android build
 `File ▸ Build Profiles ▸ Android ▸ Switch Platform`, then Build. Player settings are already applied:
 portrait only, IL2CPP, ARM64, package `com.balls99.game`, linear colour space, no Unity splash.
 
-### Rules (same as the original)
+#### Rules (same as the original)
 - Balls move at a constant speed with no gravity or friction and reflect perfectly off the walls and the round blocks.
 - Every hit removes 1 from a block. A block's colour shows its hit points (log2 tiers: red → orange → yellow → green → cyan → blue → purple → pink).
 - Each new row has blocks worth the level (sometimes ×2 from level 6), exactly one **+1 ball** pickup, and sometimes a ★.
 - The first ball to land sets the next launch point. The others roll to it.
 - The run ends when a block crosses the line. ★ buy ball colours in the shop, or a revive (20 ★, once per run, clears the 3 lowest rows).
 
-### Architecture
+#### Architecture
 ```
 Scripts/Core      pure C#, unit tested: no scenes, no MonoBehaviours
   BoardRules        geometry + physics constants (board plane, Vector2.y = world Z)
@@ -84,7 +86,7 @@ Editor            ProjectBuilder + SpriteFactory: rebuild every asset, prefab an
 ```
 Data flows one way: `BallSimulation` → `ISimulationListener` (GameController) → views/FX/audio. UI reads the controller's events and calls its public API.
 
-#### Performance notes
+##### Performance notes
 - Block bodies (a generated 64-segment bevelled puck) and their glow pools are GPU-instanced from the board model, with one draw per hp tier plus one for flashing blocks. Only the number labels are objects, and they share one TMP material so URP dynamic batching merges them.
 - All UI sprites are packed into `Art/UI.spriteatlasv2` (ASTC 4x4 on Android), so the canvas renders from one texture. World materials load their source textures directly, because `sprite.texture` returns the atlas page.
 - The GPU Resident Drawer is off: its shader variants get stripped from player builds, which gave a black screen, and the game already instances its own geometry.
@@ -94,7 +96,7 @@ Data flows one way: `BallSimulation` → `ISimulationListener` (GameController) 
 - Views animate in a single owner `Update` (or enable their own `Update` only while animating). Every view is pooled.
 - URP is set to one forward pass with no shadow maps, HDR, depth or opaque texture, and 4x MSAA. Target frame rate is 60.
 
-### Rebuilding generated content
+#### Rebuilding generated content
 `Balls99 ▸ Build Project (assets + scene)` regenerates sprites, the TMP font asset, materials, config, prefabs and the scene.
 From the command line, run it as two editor launches:
 ```
@@ -103,12 +105,12 @@ Unity -batchmode -nographics -quit -projectPath . -executeMethod Balls99.EditorT
 ```
 Tune gameplay in `Assets/Balls99/Data/GameConfig.asset`. If you rebuild, re-apply edits to the config's skins list or change them in `ProjectBuilder.BuildConfig`.
 
-### Tests
+#### Tests
 - EditMode `Tests/EditMode/CoreTests` (9 tests): bounces, block destruction, shallow-angle escape, balls staying on the board at 3× speed, recall, pickups, row generation, shifting and the aim cast.
 - PlayMode `Tests/PlayMode/GameFlowTests`: plays a full run to game over and restarts, and checks recall. `CaptureScreens` is opt-in: set `BALLS_SHOTS=<dir>` and run with graphics on.
 
-### Fonts
+#### Fonts
 The original's display font is the game's own asset and is not available, so this uses **Baloo 2 ExtraBold** (SIL OFL, licence in `Fonts/OFL.txt`). It is the closest free heavy, rounded match. To use a different font, drop a TTF in `Assets/Balls99/Fonts`, point `FontTtf` in `ProjectBuilder` at it, delete the old `SDF` asset and rebuild.
 
-### Before publishing
+#### Before publishing
 "99 Balls" is another studio's game name. Rename the product (`ProjectBuilder.ApplyProjectSettings` and the menu logo) before you put this on Google Play.
