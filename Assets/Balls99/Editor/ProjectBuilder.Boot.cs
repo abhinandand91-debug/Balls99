@@ -77,10 +77,10 @@ namespace Balls99.EditorTools
             // hopping ball above the bar with a fading trail
             var runnerTrack = Rect("Runner Track", bar, Center, new Vector2(0f, 52f), new Vector2(660f, 10f));
             var trail = new Image[8];
-            for (int i = trail.Length - 1; i >= 0; i--)
+            for (int index = trail.Length - 1; index >= 0; index--)
             {
-                trail[i] = Img("Trail " + i, runnerTrack, Sprite("circle"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f));
-                Place(trail[i].rectTransform, Center, Vector2.zero, new Vector2(30f, 30f));
+                trail[index] = Img("Trail " + index, runnerTrack, Sprite("circle"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.5f));
+                Place(trail[index].rectTransform, Center, Vector2.zero, new Vector2(30f, 30f));
             }
             var runner = Rect("Runner", runnerTrack, Center, Vector2.zero, new Vector2(46f, 46f));
             var runnerGlow = Img("Glow", runner, Sprite("glow"), new Color(Cyan.r, Cyan.g, Cyan.b, 0.8f));
@@ -106,7 +106,11 @@ namespace Balls99.EditorTools
             var so = new SerializedObject(view);
             var trailProp = so.FindProperty("trail");
             trailProp.arraySize = trail.Length;
-            for (int i = 0; i < trail.Length; i++) trailProp.GetArrayElementAtIndex(i).objectReferenceValue = trail[i];
+            for (int trailIndex = 0; trailIndex < trail.Length; trailIndex++)
+            {
+                trailProp.GetArrayElementAtIndex(trailIndex).objectReferenceValue = trail[trailIndex];
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
             Wire(view, "percent", percent);
             Wire(view, "tip", tip);

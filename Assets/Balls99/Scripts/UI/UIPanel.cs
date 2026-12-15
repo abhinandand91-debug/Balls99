@@ -15,14 +15,36 @@ namespace Balls99.UI
 
         public bool IsVisible => _visible;
 
+        //--------- Unity Methods ------
         protected virtual void Awake()
         {
             _group = GetComponent<CanvasGroup>();
         }
 
+        protected virtual void Update()
+        {
+            float target = _visible ? 1f : 0f;
+            if (_t == target)
+            {
+                return;
+            }
+
+            _t = Mathf.MoveTowards(_t, target, Time.unscaledDeltaTime / duration);
+            Apply();
+            if (!_visible && _t == 0f)
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
+        //--------- Unity Methods ------
         public void Show()
         {
-            if (_group == null) Awake();
+            if (_group == null)
+            {
+                Awake();
+            }
+
             _visible = true;
             gameObject.SetActive(true);
             _group.blocksRaycasts = true;
@@ -32,23 +54,24 @@ namespace Balls99.UI
 
         public void Hide()
         {
-            if (_group == null) Awake();
+            if (_group == null)
+            {
+                Awake();
+            }
+
             _visible = false;
             _group.blocksRaycasts = false;
             _group.interactable = false;
-            if (!gameObject.activeInHierarchy || _t == 0f) { _t = 0f; Apply(); gameObject.SetActive(false); }
+            if (!gameObject.activeInHierarchy || _t == 0f)
+            {
+                _t = 0f;
+                Apply();
+                gameObject.SetActive(false);
+            }
         }
 
-        protected virtual void OnShow() { }
-
-        protected virtual void Update()
-        {
-            float target = _visible ? 1f : 0f;
-            if (_t == target) return;
-            _t = Mathf.MoveTowards(_t, target, Time.unscaledDeltaTime / duration);
-            Apply();
-            if (!_visible && _t == 0f) gameObject.SetActive(false);
-        }
+        protected virtual void OnShow()
+        { }
 
         void Apply()
         {
@@ -56,8 +79,8 @@ namespace Balls99.UI
             if (card != null)
             {
                 // back-out overshoot on the way in
-                float s = _visible ? 1f + 0.1f * Mathf.Sin(_t * Mathf.PI) * (1f - _t * 0.5f) : 0.9f + 0.1f * _t;
-                card.localScale = Vector3.one * Mathf.Lerp(0.85f, 1f, _t) * s;
+                float panelScale = _visible ? 1f + 0.1f * Mathf.Sin(_t * Mathf.PI) * (1f - _t * 0.5f) : 0.9f + 0.1f * _t;
+                card.localScale = Vector3.one * Mathf.Lerp(0.85f, 1f, _t) * panelScale;
             }
         }
     }

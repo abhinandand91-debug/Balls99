@@ -31,8 +31,16 @@ namespace Balls99.Core
         {
             int cols = row.Length;
             Array.Clear(row, 0, cols);
-            if (_order.Length != cols) _order = new int[cols];
-            for (int i = 0; i < cols; i++) _order[i] = i;
+            if (_order.Length != cols)
+            {
+                _order = new int[cols];
+            }
+
+            for (int column = 0; column < cols; column++)
+            {
+                _order[column] = column;
+            }
+
             Shuffle(_order);
 
             int next = 0;
@@ -42,23 +50,29 @@ namespace Balls99.Core
             int min = Math.Min(_rules.minBlocks, max);
             // max of two rolls biases rows towards being fuller, like the original
             int count = Math.Max(_rng.Next(min, max + 1), _rng.Next(min, max + 1));
-            for (int i = 0; i < count; i++)
+            for (int index = 0; index < count; index++)
             {
                 int hp = level;
-                if (level >= _rules.doubleHpFromLevel && _rng.NextDouble() < _rules.doubleHpChance) hp *= 2;
+                if (level >= _rules.doubleHpFromLevel && _rng.NextDouble() < _rules.doubleHpChance)
+                {
+                    hp *= 2;
+                }
+
                 row[_order[next++]] = Cell.Block(hp);
             }
 
             if (next < cols && _rng.NextDouble() < _rules.starChance)
+            {
                 row[_order[next]] = Cell.Of(CellKind.Star);
+            }
         }
 
-        void Shuffle(int[] a)
+        void Shuffle(int[] values)
         {
-            for (int i = a.Length - 1; i > 0; i--)
+            for (int index = values.Length - 1; index > 0; index--)
             {
-                int j = _rng.Next(i + 1);
-                (a[i], a[j]) = (a[j], a[i]);
+                int swapIndex = _rng.Next(index + 1);
+                (values[index], values[swapIndex]) = (values[swapIndex], values[index]);
             }
         }
     }

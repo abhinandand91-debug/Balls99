@@ -49,12 +49,23 @@ namespace Balls99.Runtime
             set
             {
                 _musicEnabled = value;
-                if (_music == null) return;
-                if (value && _music.clip != null && !_music.isPlaying) _music.PlayScheduled(Clock.NextBarDsp());
-                else if (!value) _music.Stop();
+                if (_music == null)
+                {
+                    return;
+                }
+
+                if (value && _music.clip != null && !_music.isPlaying)
+                {
+                    _music.PlayScheduled(Clock.NextBarDsp());
+                }
+                else if (!value)
+                {
+                    _music.Stop();
+                }
             }
         }
 
+        //--------- Unity Methods ------
         void Awake()
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -68,7 +79,10 @@ namespace Balls99.Runtime
             _clips = new AudioClip[count];
             _minGap = new float[count];
             _lastPlay = new float[count];
-            for (int i = 0; i < count; i++) _lastPlay[i] = -1f;
+            for (int index = 0; index < count; index++)
+            {
+                _lastPlay[index] = -1f;
+            }
 
             _clips[(int)Sfx.Hit] = Make("hit", HitSound());
             _clips[(int)Sfx.Break] = Make("break", BreakSound());
@@ -90,13 +104,13 @@ namespace Balls99.Runtime
             _minGap[(int)Sfx.Combo] = 0.3f;
 
             _sources = new AudioSource[Voices];
-            for (int i = 0; i < Voices; i++)
+            for (int index = 0; index < Voices; index++)
             {
-                var s = gameObject.AddComponent<AudioSource>();
-                s.playOnAwake = false;
-                s.spatialBlend = 0f;
-                s.volume = sfxVolume;
-                _sources[i] = s;
+                var audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 0f;
+                audioSource.volume = sfxVolume;
+                _sources[index] = audioSource;
             }
             _tick = Make("tick", Single(new Synth.Voice { wave = Synth.Wave.Triangle, startHz = 1760f, endHz = 1500f, duration = 0.05f, decay = 0.018f, volume = 0.5f }));
             _metronome = gameObject.AddComponent<AudioSource>();
@@ -111,7 +125,11 @@ namespace Balls99.Runtime
 
         void Update()
         {
-            if (_musicJob == null || !_musicJob.IsCompleted) return;
+            if (_musicJob == null || !_musicJob.IsCompleted)
+            {
+                return;
+            }
+
             if (_musicJob.Status == TaskStatus.RanToCompletion)
             {
                 var data = _musicJob.Result;
@@ -119,32 +137,55 @@ namespace Balls99.Runtime
                 clip.SetData(data, 0);
                 _music.clip = clip;
                 // the loop is exactly 4 bars at the clock's tempo, so starting on a bar line keeps it on the grid forever
-                if (_musicEnabled) _music.PlayScheduled(Clock.NextBarDsp());
+                if (_musicEnabled)
+                {
+                    _music.PlayScheduled(Clock.NextBarDsp());
+                }
             }
-            else Debug.LogWarning("Music render failed: " + _musicJob.Exception);
+            else
+            {
+                Debug.LogWarning("Music render failed: " + _musicJob.Exception);
+            }
+
             _musicJob = null;
             enabled = false;
         }
 
+        //--------- Unity Methods ------
         /// <summary>Plays the calibration tick so it is heard exactly at <paramref name="dsp"/> on the beat grid.</summary>
         public void ScheduleTick(double dsp)
         {
-            if (!_enabled) return;
+            if (!_enabled)
+            {
+                return;
+            }
+
             _metronome.PlayScheduled(dsp);
         }
 
         /// <summary>Music drops right down while calibrating so the ticks are clear.</summary>
         public void DuckMusic(bool duck)
         {
-            if (_music != null) _music.volume = duck ? musicVolume * 0.15f : musicVolume;
+            if (_music != null)
+            {
+                _music.volume = duck ? musicVolume * 0.15f : musicVolume;
+            }
         }
 
         public void Play(Sfx sfx, float pitch = 1f)
         {
-            if (!_enabled) return;
+            if (!_enabled)
+            {
+                return;
+            }
+
             int id = (int)sfx;
             float now = Time.unscaledTime;
-            if (now - _lastPlay[id] < _minGap[id]) return;
+            if (now - _lastPlay[id] < _minGap[id])
+            {
+                return;
+            }
+
             _lastPlay[id] = now;
 
             var src = _sources[_next];
@@ -159,95 +200,104 @@ namespace Balls99.Runtime
         /// <summary>Break number <paramref name="combo"/> (1-based) of this volley.</summary>
         public void PlayBreak(int combo) => Play(Sfx.Break, Step(Mathf.Min(combo - 1, 5)));
 
-        static float Step(int i) => Mathf.Pow(2f, Ladder[Mathf.Clamp(i, 0, Ladder.Length - 1)] / 12f);
+        static float Step(int ladderStep) => Mathf.Pow(2f, Ladder[Mathf.Clamp(ladderStep, 0, Ladder.Length - 1)] / 12f);
 
         // ------------------------------------------------------------------ sound design
 
         static float[] HitSound()
         {
-            var b = Synth.Buffer(0.22f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Square, startHz = 523f, endHz = 523f, duration = 0.12f, decay = 0.045f, volume = 0.22f, cutoffStart = 6000f, cutoffEnd = 1500f });
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 1046f, endHz = 1046f, duration = 0.1f, decay = 0.04f, volume = 0.25f });
-            Synth.Echo(b, SampleRate, 0.07f, 0.25f, 0.3f);
-            return b;
+            var buffer = Synth.Buffer(0.22f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Square, startHz = 523f, endHz = 523f, duration = 0.12f, decay = 0.045f, volume = 0.22f, cutoffStart = 6000f, cutoffEnd = 1500f });
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 1046f, endHz = 1046f, duration = 0.1f, decay = 0.04f, volume = 0.25f });
+            Synth.Echo(buffer, SampleRate, 0.07f, 0.25f, 0.3f);
+            return buffer;
         }
 
         static float[] BreakSound()
         {
-            var b = Synth.Buffer(0.5f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 170f, endHz = 42f, glide = 0.04f, duration = 0.25f, decay = 0.12f, volume = 0.9f });
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.05f, decay = 0.012f, volume = 0.45f, cutoffStart = 9000f, cutoffEnd = 3000f }, 7u);
+            var buffer = Synth.Buffer(0.5f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 170f, endHz = 42f, glide = 0.04f, duration = 0.25f, decay = 0.12f, volume = 0.9f });
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.05f, decay = 0.012f, volume = 0.45f, cutoffStart = 9000f, cutoffEnd = 3000f }, 7u);
             foreach (int note in new[] { 69, 76, 81 })
-                Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(note), endHz = Synth.Midi(note), detune = 14f, duration = 0.3f, decay = 0.11f, volume = 0.14f, cutoffStart = 5000f, cutoffEnd = 700f });
-            Synth.Echo(b, SampleRate, 0.11f, 0.3f, 0.35f);
-            return b;
+            {
+                Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(note), endHz = Synth.Midi(note), detune = 14f, duration = 0.3f, decay = 0.11f, volume = 0.14f, cutoffStart = 5000f, cutoffEnd = 700f });
+            }
+
+            Synth.Echo(buffer, SampleRate, 0.11f, 0.3f, 0.35f);
+            return buffer;
         }
 
         static float[] ShootSound()
         {
-            var b = Synth.Buffer(0.09f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 1700f, endHz = 650f, glide = 0.018f, duration = 0.08f, decay = 0.03f, volume = 0.2f });
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.03f, decay = 0.008f, volume = 0.06f, cutoffStart = 8000f, cutoffEnd = 8000f }, 3u);
-            return b;
+            var buffer = Synth.Buffer(0.09f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 1700f, endHz = 650f, glide = 0.018f, duration = 0.08f, decay = 0.03f, volume = 0.2f });
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.03f, decay = 0.008f, volume = 0.06f, cutoffStart = 8000f, cutoffEnd = 8000f }, 3u);
+            return buffer;
         }
 
         static float[] ShiftSound()
         {
-            var b = Synth.Buffer(0.45f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.4f, attack = 0.14f, decay = 0.12f, volume = 0.22f, cutoffStart = 300f, cutoffEnd = 2600f }, 11u);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 70f, endHz = 42f, duration = 0.35f, attack = 0.02f, decay = 0.15f, volume = 0.4f });
-            return b;
+            var buffer = Synth.Buffer(0.45f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.4f, attack = 0.14f, decay = 0.12f, volume = 0.22f, cutoffStart = 300f, cutoffEnd = 2600f }, 11u);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 70f, endHz = 42f, duration = 0.35f, attack = 0.02f, decay = 0.15f, volume = 0.4f });
+            return buffer;
         }
 
         static float[] GameOverSound()
         {
-            var b = Synth.Buffer(1.6f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = 330f, endHz = 55f, detune = 20f, duration = 1.1f, attack = 0.01f, decay = 0.6f, volume = 0.3f, cutoffStart = 3500f, cutoffEnd = 150f });
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 120f, endHz = 30f, glide = 0.1f, duration = 0.6f, decay = 0.3f, volume = 0.7f });
-            Synth.Echo(b, SampleRate, 0.18f, 0.35f, 0.4f);
-            return b;
+            var buffer = Synth.Buffer(1.6f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = 330f, endHz = 55f, detune = 20f, duration = 1.1f, attack = 0.01f, decay = 0.6f, volume = 0.3f, cutoffStart = 3500f, cutoffEnd = 150f });
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 120f, endHz = 30f, glide = 0.1f, duration = 0.6f, decay = 0.3f, volume = 0.7f });
+            Synth.Echo(buffer, SampleRate, 0.18f, 0.35f, 0.4f);
+            return buffer;
         }
 
         static float[] ComboSound()
         {
-            var b = Synth.Buffer(0.8f, SampleRate);
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = 300f, endHz = 1400f, detune = 18f, duration = 0.32f, attack = 0.25f, decay = 0.08f, volume = 0.16f, cutoffStart = 800f, cutoffEnd = 7000f });
-            Synth.Render(b, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.32f, attack = 0.26f, decay = 0.06f, volume = 0.08f, cutoffStart = 1000f, cutoffEnd = 9000f }, 5u);
+            var buffer = Synth.Buffer(0.8f, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = 300f, endHz = 1400f, detune = 18f, duration = 0.32f, attack = 0.25f, decay = 0.08f, volume = 0.16f, cutoffStart = 800f, cutoffEnd = 7000f });
+            Synth.Render(buffer, 0, SampleRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.32f, attack = 0.26f, decay = 0.06f, volume = 0.08f, cutoffStart = 1000f, cutoffEnd = 9000f }, 5u);
             int off = (int)(0.3f * SampleRate);
             foreach (int note in new[] { 84, 88, 91, 96 })
-                Synth.Render(b, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = Synth.Midi(note), endHz = Synth.Midi(note), duration = 0.4f, decay = 0.18f, volume = 0.12f });
-            Synth.Echo(b, SampleRate, 0.12f, 0.3f, 0.35f);
-            return b;
+            {
+                Synth.Render(buffer, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = Synth.Midi(note), endHz = Synth.Midi(note), duration = 0.4f, decay = 0.18f, volume = 0.12f });
+            }
+
+            Synth.Echo(buffer, SampleRate, 0.12f, 0.3f, 0.35f);
+            return buffer;
         }
 
         static float[] Arpeggio(int[] notes, float step, Synth.Wave wave, float volume)
         {
-            var b = Synth.Buffer(step * notes.Length + 0.35f, SampleRate);
-            for (int i = 0; i < notes.Length; i++)
-                Synth.Render(b, (int)(i * step * SampleRate), SampleRate, new Synth.Voice { wave = wave, startHz = Synth.Midi(notes[i]), endHz = Synth.Midi(notes[i]), duration = 0.14f, decay = 0.06f, volume = volume, cutoffStart = 6000f, cutoffEnd = 2500f });
-            Synth.Echo(b, SampleRate, 0.11f, 0.3f, 0.35f);
-            return b;
+            var buffer = Synth.Buffer(step * notes.Length + 0.35f, SampleRate);
+            for (int noteIndex = 0; noteIndex < notes.Length; noteIndex++)
+            {
+                Synth.Render(buffer, (int)(noteIndex * step * SampleRate), SampleRate, new Synth.Voice { wave = wave, startHz = Synth.Midi(notes[noteIndex]), endHz = Synth.Midi(notes[noteIndex]), duration = 0.14f, decay = 0.06f, volume = volume, cutoffStart = 6000f, cutoffEnd = 2500f });
+            }
+
+            Synth.Echo(buffer, SampleRate, 0.11f, 0.3f, 0.35f);
+            return buffer;
         }
 
         static float[] Bells(int[] notes, float step)
         {
-            var b = Synth.Buffer(step * notes.Length + 0.6f, SampleRate);
-            for (int i = 0; i < notes.Length; i++)
+            var buffer = Synth.Buffer(step * notes.Length + 0.6f, SampleRate);
+            for (int noteIndex = 0; noteIndex < notes.Length; noteIndex++)
             {
-                int off = (int)(i * step * SampleRate);
-                float hz = Synth.Midi(notes[i]);
-                Synth.Render(b, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = hz, endHz = hz, duration = 0.5f, decay = 0.2f, volume = 0.22f });
-                Synth.Render(b, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = hz * 2.76f, endHz = hz * 2.76f, duration = 0.2f, decay = 0.06f, volume = 0.07f });
+                int off = (int)(noteIndex * step * SampleRate);
+                float hz = Synth.Midi(notes[noteIndex]);
+                Synth.Render(buffer, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = hz, endHz = hz, duration = 0.5f, decay = 0.2f, volume = 0.22f });
+                Synth.Render(buffer, off, SampleRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = hz * 2.76f, endHz = hz * 2.76f, duration = 0.2f, decay = 0.06f, volume = 0.07f });
             }
-            Synth.Echo(b, SampleRate, 0.13f, 0.3f, 0.35f);
-            return b;
+            Synth.Echo(buffer, SampleRate, 0.13f, 0.3f, 0.35f);
+            return buffer;
         }
 
-        static float[] Single(Synth.Voice v)
+        static float[] Single(Synth.Voice voice)
         {
-            var b = Synth.Buffer(v.duration, SampleRate);
-            Synth.Render(b, 0, SampleRate, v);
-            return b;
+            var buffer = Synth.Buffer(voice.duration, SampleRate);
+            Synth.Render(buffer, 0, SampleRate, voice);
+            return buffer;
         }
 
         /// <summary>Four-bar original synthwave loop at 100 BPM: kick/snare/hats, saw bass, detuned pad, echoing arp.</summary>
@@ -264,46 +314,52 @@ namespace Balls99.Runtime
             var bass = Synth.Buffer(bar * 4f, MusicRate);
             var space = Synth.Buffer(bar * 4f, MusicRate); // pad + arp, gets the echo
 
-            for (int b = 0; b < 4; b++)
+            for (int index = 0; index < 4; index++)
             {
-                float barStart = b * bar;
-                int root = roots[b];
-                int third = root + (minor[b] ? 3 : 4);
+                float barStart = index * bar;
+                int root = roots[index];
+                int third = root + (minor[index] ? 3 : 4);
                 int fifth = root + 7;
 
-                for (int q = 0; q < 4; q++)
+                for (int quarterIndex = 0; quarterIndex < 4; quarterIndex++)
                 {
-                    int at = (int)((barStart + q * beat) * MusicRate);
+                    int at = (int)((barStart + quarterIndex * beat) * MusicRate);
                     Synth.Render(drums, at, MusicRate, new Synth.Voice { wave = Synth.Wave.Sine, startHz = 130f, endHz = 45f, glide = 0.03f, duration = 0.3f, decay = 0.14f, volume = 0.75f });
-                    if (q % 2 == 1)
+                    if (quarterIndex % 2 == 1)
                     {
-                        Synth.Render(drums, at, MusicRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.22f, decay = 0.07f, volume = 0.3f, cutoffStart = 6000f, cutoffEnd = 2500f }, (uint)(b * 31 + q));
+                        Synth.Render(drums, at, MusicRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.22f, decay = 0.07f, volume = 0.3f, cutoffStart = 6000f, cutoffEnd = 2500f }, (uint)(index * 31 + quarterIndex));
                         Synth.Render(drums, at, MusicRate, new Synth.Voice { wave = Synth.Wave.Triangle, startHz = 220f, endHz = 160f, duration = 0.1f, decay = 0.04f, volume = 0.2f });
                     }
-                    int hat = (int)((barStart + q * beat + beat * 0.5f) * MusicRate);
-                    Synth.Render(drums, hat, MusicRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.05f, decay = 0.015f, volume = 0.07f }, (uint)(b * 17 + q + 99));
+                    int hat = (int)((barStart + quarterIndex * beat + beat * 0.5f) * MusicRate);
+                    Synth.Render(drums, hat, MusicRate, new Synth.Voice { wave = Synth.Wave.Noise, duration = 0.05f, decay = 0.015f, volume = 0.07f }, (uint)(index * 17 + quarterIndex + 99));
                 }
 
-                for (int e = 0; e < 8; e++)
+                for (int eighthIndex = 0; eighthIndex < 8; eighthIndex++)
                 {
-                    int note = (e % 2 == 0 ? root : root + 12) - 12;
-                    Synth.Render(bass, (int)((barStart + e * beat * 0.5f) * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(note), endHz = Synth.Midi(note), duration = beat * 0.48f, decay = 0.16f, volume = 0.32f, cutoffStart = 900f, cutoffEnd = 350f });
+                    int note = (eighthIndex % 2 == 0 ? root : root + 12) - 12;
+                    Synth.Render(bass, (int)((barStart + eighthIndex * beat * 0.5f) * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(note), endHz = Synth.Midi(note), duration = beat * 0.48f, decay = 0.16f, volume = 0.32f, cutoffStart = 900f, cutoffEnd = 350f });
                 }
 
-                foreach (int n in new[] { root + 12, third + 12, fifth + 12 })
-                    Synth.Render(space, (int)(barStart * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(n), endHz = Synth.Midi(n), detune = 12f, duration = bar, attack = 0.35f, decay = 2.2f, volume = 0.07f, cutoffStart = 1100f, cutoffEnd = 2000f });
+                foreach (int count in new[] { root + 12, third + 12, fifth + 12 })
+                {
+                    Synth.Render(space, (int)(barStart * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Saw, startHz = Synth.Midi(count), endHz = Synth.Midi(count), detune = 12f, duration = bar, attack = 0.35f, decay = 2.2f, volume = 0.07f, cutoffStart = 1100f, cutoffEnd = 2000f });
+                }
 
                 int[] arp = { root + 24, third + 24, fifth + 24, third + 36 };
-                for (int s = 0; s < 16; s++)
+                for (int step = 0; step < 16; step++)
                 {
-                    int n = arp[s % arp.Length];
-                    Synth.Render(space, (int)((barStart + s * sixteenth) * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Square, startHz = Synth.Midi(n), endHz = Synth.Midi(n), duration = sixteenth * 0.9f, decay = 0.05f, volume = 0.045f, cutoffStart = 3500f, cutoffEnd = 1800f });
+                    int count = arp[step % arp.Length];
+                    Synth.Render(space, (int)((barStart + step * sixteenth) * MusicRate), MusicRate, new Synth.Voice { wave = Synth.Wave.Square, startHz = Synth.Midi(count), endHz = Synth.Midi(count), duration = sixteenth * 0.9f, decay = 0.05f, volume = 0.045f, cutoffStart = 3500f, cutoffEnd = 1800f });
                 }
             }
 
             Synth.Echo(space, MusicRate, beat * 0.75f, 0.4f, 0.55f, wrap: true);
             var mix = new float[drums.Length];
-            for (int i = 0; i < mix.Length; i++) mix[i] = drums[i] + bass[i] + space[i];
+            for (int mixIndex = 0; mixIndex < mix.Length; mixIndex++)
+            {
+                mix[mixIndex] = drums[mixIndex] + bass[mixIndex] + space[mixIndex];
+            }
+
             Synth.Master(mix, 1.1f);
             return mix;
         }

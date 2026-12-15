@@ -54,17 +54,27 @@ namespace Balls99.Data
         public int TierOf(int hp)
         {
             int tier = 0;
-            while (hp > 1 && tier < blockPalette.Length - 1) { hp >>= 1; tier++; }
+            while (hp > 1 && tier < blockPalette.Length - 1)
+            {
+                hp >>= 1;
+                tier++;
+            }
             return tier;
         }
 
         /// <summary>Speed multiplier for the time spent shooting this turn.</summary>
         public float SpeedFor(float turnTime)
         {
-            float m = 1f;
-            for (int i = 0; i < speedUpAfter.Length && i < speedUpMultiplier.Length; i++)
-                if (turnTime >= speedUpAfter[i]) m = speedUpMultiplier[i];
-            return m;
+            float multiplier = 1f;
+            for (int index = 0; index < speedUpAfter.Length && index < speedUpMultiplier.Length; index++)
+            {
+                if (turnTime >= speedUpAfter[index])
+                {
+                    multiplier = speedUpMultiplier[index];
+                }
+            }
+
+            return multiplier;
         }
     }
 }

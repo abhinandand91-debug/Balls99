@@ -23,6 +23,79 @@ namespace Balls99.Runtime
         Material _ballMaterial, _glowMaterial, _trailMaterial;
         float _glowAlpha, _trailAlpha;
 
+        //--------- Unity Methods ------
+        void LateUpdate()
+        {
+            if (_sim == null || _sim.Count == 0)
+            {
+                return;
+            }
+
+            _balls.Clear();
+            _glows.Clear();
+            _trails.Clear();
+
+            float radius = _rules.ballRadius;
+            var ballScale = Vector3.one * (radius * 2f);
+            var glowScale = Vector3.one * (radius * 5f);
+            var flat = Quaternion.Euler(90f, 0f, 0f);
+            float invSpeed = 1f / Mathf.Max(0.01f, _rules.ballSpeed);
+            bool parkedDrawn = false;
+
+            for (int simIndex = 0; simIndex < _sim.Count; simIndex++)
+            {
+                var state = _sim.GetState(simIndex);
+                if (state == BallSimulation.BallState.Parked)
+                {
+                    if (parkedDrawn)
+                    {
+                        continue;
+                        // parked balls share one spot, draw it once
+                    }
+
+                    parkedDrawn = true;
+                }
+                Vector2 position = _sim.GetPosition(simIndex);
+                var pos = new Vector3(position.x, radius, position.y);
+                _balls.Add(Matrix4x4.TRS(pos, Quaternion.identity, ballScale));
+                _glows.Add(Matrix4x4.TRS(new Vector3(position.x, 0.006f, position.y), flat, glowScale));
+
+                if (state == BallSimulation.BallState.Flying || state == BallSimulation.BallState.Returning)
+                {
+                    Vector2 velocity = _sim.GetVelocity(simIndex);
+                    float len = trailLength * Mathf.Min(1.5f, velocity.magnitude * invSpeed);
+                    Vector2 dir = velocity.normalized;
+                    // quad lies flat (local Y -> world Z), its +Y edge at the ball, stretching backwards
+                    var rot = Quaternion.LookRotation(Vector3.down, new Vector3(dir.x, 0f, dir.y));
+                    var centre = new Vector3(position.x - dir.x * len * 0.5f, radius * 0.6f, position.y - dir.y * len * 0.5f);
+                    _trails.Add(Matrix4x4.TRS(centre, rot, new Vector3(trailWidth, len, 1f)));
+                }
+            }
+
+            _glows.Draw();
+            _trails.Draw();
+            _balls.Draw();
+        }
+
+        void OnDestroy()
+        {
+            if (_ballMaterial != null)
+            {
+                Destroy(_ballMaterial);
+            }
+
+            if (_glowMaterial != null)
+            {
+                Destroy(_glowMaterial);
+            }
+
+            if (_trailMaterial != null)
+            {
+                Destroy(_trailMaterial);
+            }
+        }
+
+        //--------- Unity Methods ------
         public void Init(GameConfig config, BallSimulation sim)
         {
             _sim = sim;
@@ -37,62 +110,11 @@ namespace Balls99.Runtime
             _trails = new InstancedBatch(config.quadMesh, _trailMaterial);
         }
 
-        public void SetColor(Color c)
+        public void SetColor(Color color)
         {
-            _ballMaterial.SetColor(ColorId, c);
-            _glowMaterial.SetColor(ColorId, new Color(c.r, c.g, c.b, _glowAlpha));
-            _trailMaterial.SetColor(ColorId, new Color(c.r, c.g, c.b, _trailAlpha));
-        }
-
-        void LateUpdate()
-        {
-            if (_sim == null || _sim.Count == 0) return;
-            _balls.Clear();
-            _glows.Clear();
-            _trails.Clear();
-
-            float r = _rules.ballRadius;
-            var ballScale = Vector3.one * (r * 2f);
-            var glowScale = Vector3.one * (r * 5f);
-            var flat = Quaternion.Euler(90f, 0f, 0f);
-            float invSpeed = 1f / Mathf.Max(0.01f, _rules.ballSpeed);
-            bool parkedDrawn = false;
-
-            for (int i = 0; i < _sim.Count; i++)
-            {
-                var state = _sim.GetState(i);
-                if (state == BallSimulation.BallState.Parked)
-                {
-                    if (parkedDrawn) continue; // parked balls share one spot, draw it once
-                    parkedDrawn = true;
-                }
-                Vector2 p = _sim.GetPosition(i);
-                var pos = new Vector3(p.x, r, p.y);
-                _balls.Add(Matrix4x4.TRS(pos, Quaternion.identity, ballScale));
-                _glows.Add(Matrix4x4.TRS(new Vector3(p.x, 0.006f, p.y), flat, glowScale));
-
-                if (state == BallSimulation.BallState.Flying || state == BallSimulation.BallState.Returning)
-                {
-                    Vector2 v = _sim.GetVelocity(i);
-                    float len = trailLength * Mathf.Min(1.5f, v.magnitude * invSpeed);
-                    Vector2 dir = v.normalized;
-                    // quad lies flat (local Y -> world Z), its +Y edge at the ball, stretching backwards
-                    var rot = Quaternion.LookRotation(Vector3.down, new Vector3(dir.x, 0f, dir.y));
-                    var centre = new Vector3(p.x - dir.x * len * 0.5f, r * 0.6f, p.y - dir.y * len * 0.5f);
-                    _trails.Add(Matrix4x4.TRS(centre, rot, new Vector3(trailWidth, len, 1f)));
-                }
-            }
-
-            _glows.Draw();
-            _trails.Draw();
-            _balls.Draw();
-        }
-
-        void OnDestroy()
-        {
-            if (_ballMaterial != null) Destroy(_ballMaterial);
-            if (_glowMaterial != null) Destroy(_glowMaterial);
-            if (_trailMaterial != null) Destroy(_trailMaterial);
+            _ballMaterial.SetColor(ColorId, color);
+            _glowMaterial.SetColor(ColorId, new Color(color.r, color.g, color.b, _glowAlpha));
+            _trailMaterial.SetColor(ColorId, new Color(color.r, color.g, color.b, _trailAlpha));
         }
     }
 }

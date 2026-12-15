@@ -19,7 +19,7 @@ namespace Balls99.EditorTools
             public TextMeshPro floatingText;
         }
 
-        static WorldPrefabs BuildWorldPrefabs(Mats m)
+        static WorldPrefabs BuildWorldPrefabs(Mats mats)
         {
             System.IO.Directory.CreateDirectory(Prefabs);
             AssetDatabase.DeleteAsset($"{Prefabs}/Block.prefab"); // replaced by the label-only BlockLabel prefab
@@ -30,11 +30,11 @@ namespace Balls99.EditorTools
 
             // block label: the puck + glow are drawn instanced by BoardView, only the number is a pooled object
             {
-                float d = rules.blockRadius * 2f;
+                float blockDiameter = rules.blockRadius * 2f;
                 var root = new GameObject("BlockLabel");
                 var label = WorldText("Label", root.transform, "1", 4.4f, new Vector3(0f, 0.285f, 0f), flat);
                 label.fontSharedMaterial = _fontShadow;
-                label.rectTransform.sizeDelta = new Vector2(d * 0.95f, d * 0.7f);
+                label.rectTransform.sizeDelta = new Vector2(blockDiameter * 0.95f, blockDiameter * 0.7f);
                 label.enableAutoSizing = true;
                 label.fontSizeMin = 2f;
                 label.fontSizeMax = 5.2f;
@@ -46,15 +46,15 @@ namespace Balls99.EditorTools
             // +1 ball pickup: energy ball inside a pulsing cyan ring
             {
                 var root = new GameObject("BallPickup");
-                var glow = Primitive(PrimitiveType.Quad, "Glow", root.transform, m.ballGlow);
+                var glow = Primitive(PrimitiveType.Quad, "Glow", root.transform, mats.ballGlow);
                 glow.transform.localPosition = new Vector3(0f, 0.004f, 0f);
                 glow.transform.localEulerAngles = flat;
                 glow.transform.localScale = Vector3.one * 0.6f;
-                var ring = Primitive(PrimitiveType.Quad, "Ring", root.transform, m.ring);
+                var ring = Primitive(PrimitiveType.Quad, "Ring", root.transform, mats.ring);
                 ring.transform.localPosition = new Vector3(0f, 0.008f, 0f);
                 ring.transform.localEulerAngles = flat;
                 ring.transform.localScale = Vector3.one * rules.pickupRadius * 3.2f;
-                var ball = Primitive(PrimitiveType.Sphere, "Ball", root.transform, m.ball);
+                var ball = Primitive(PrimitiveType.Sphere, "Ball", root.transform, mats.ball);
                 ball.transform.localPosition = new Vector3(0f, rules.ballRadius * 1.1f, 0f);
                 ball.transform.localScale = Vector3.one * rules.ballRadius * 2.2f;
                 var plus = WorldText("Plus", root.transform, "+1", 2.2f, new Vector3(0.26f, 0.3f, 0.12f), faceCamera);
@@ -69,14 +69,14 @@ namespace Balls99.EditorTools
             // star pickup: spinning glowing star
             {
                 var root = new GameObject("StarPickup");
-                var glow = Primitive(PrimitiveType.Quad, "Glow", root.transform, m.blockGlow);
+                var glow = Primitive(PrimitiveType.Quad, "Glow", root.transform, mats.blockGlow);
                 glow.transform.localPosition = new Vector3(0f, 0.004f, 0f);
                 glow.transform.localEulerAngles = flat;
                 glow.transform.localScale = Vector3.one * 0.7f;
                 var pivot = new GameObject("Spin").transform;
                 pivot.SetParent(root.transform, false);
                 pivot.localPosition = new Vector3(0f, 0.3f, 0f);
-                var star = Primitive(PrimitiveType.Quad, "Star", pivot, m.star);
+                var star = Primitive(PrimitiveType.Quad, "Star", pivot, mats.star);
                 star.transform.localEulerAngles = Vector3.zero; // the Spin pivot billboards towards the camera
                 star.transform.localScale = Vector3.one * 0.5f;
                 var view = root.AddComponent<PickupView>();
@@ -103,7 +103,7 @@ namespace Balls99.EditorTools
             return AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<T>();
         }
 
-        static void BuildWorld(Mats m, WorldPrefabs p, out GameController game, out FxService fx)
+        static void BuildWorld(Mats mats, WorldPrefabs worldPrefabs, out GameController game, out FxService fx)
         {
             var rules = _config.board;
             float hw = rules.HalfWidth;
@@ -130,43 +130,43 @@ namespace Balls99.EditorTools
             BuildVolume();
 
             var bg = new GameObject("Background", typeof(MeshFilter), typeof(MeshRenderer), typeof(BackgroundView));
-            bg.GetComponent<MeshRenderer>().sharedMaterial = m.background;
-            BuildBackgroundParticles(m);
+            bg.GetComponent<MeshRenderer>().sharedMaterial = mats.background;
+            BuildBackgroundParticles(mats);
 
             // play field: dark glass, neon tube rails with light spill on the glass
             var world = new GameObject("World");
-            var board = Primitive(PrimitiveType.Quad, "Board", world.transform, m.board);
+            var board = Primitive(PrimitiveType.Quad, "Board", world.transform, mats.board);
             board.transform.localPosition = new Vector3(0f, 0f, midZ);
             board.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
             board.transform.localScale = new Vector3(hw * 2f, length, 1f);
 
             const float tube = 0.1f;
-            Box("Rail L", world.transform, m.rail, new Vector3(-hw - tube * 0.5f, tube * 0.5f, midZ), new Vector3(tube, tube, length));
-            Box("Rail R", world.transform, m.rail, new Vector3(hw + tube * 0.5f, tube * 0.5f, midZ), new Vector3(tube, tube, length));
-            Box("Rail Top", world.transform, m.railTop, new Vector3(0f, tube * 0.5f, far + tube * 0.5f), new Vector3(hw * 2f + tube * 2f, tube, tube));
-            FlatGlow("Glow L", world.transform, m.railGlow, new Vector3(-hw, 0.003f, midZ), 0f, new Vector2(1.1f, length));
-            FlatGlow("Glow R", world.transform, m.railGlow, new Vector3(hw, 0.003f, midZ), 0f, new Vector2(1.1f, length));
-            FlatGlow("Glow Top", world.transform, m.railGlowPink, new Vector3(0f, 0.003f, far), 90f, new Vector2(1.1f, hw * 2f + 0.6f));
+            Box("Rail L", world.transform, mats.rail, new Vector3(-hw - tube * 0.5f, tube * 0.5f, midZ), new Vector3(tube, tube, length));
+            Box("Rail R", world.transform, mats.rail, new Vector3(hw + tube * 0.5f, tube * 0.5f, midZ), new Vector3(tube, tube, length));
+            Box("Rail Top", world.transform, mats.railTop, new Vector3(0f, tube * 0.5f, far + tube * 0.5f), new Vector3(hw * 2f + tube * 2f, tube, tube));
+            FlatGlow("Glow L", world.transform, mats.railGlow, new Vector3(-hw, 0.003f, midZ), 0f, new Vector2(1.1f, length));
+            FlatGlow("Glow R", world.transform, mats.railGlow, new Vector3(hw, 0.003f, midZ), 0f, new Vector2(1.1f, length));
+            FlatGlow("Glow Top", world.transform, mats.railGlowPink, new Vector3(0f, 0.003f, far), 90f, new Vector2(1.1f, hw * 2f + 0.6f));
 
             float lineZ = rules.LaunchZ - rules.ballRadius - 0.03f;
-            var line = Primitive(PrimitiveType.Quad, "Launch Line", world.transform, m.line);
+            var line = Primitive(PrimitiveType.Quad, "Launch Line", world.transform, mats.line);
             line.transform.localPosition = new Vector3(0f, 0.004f, lineZ);
             line.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
             line.transform.localScale = new Vector3(hw * 2f, 0.04f, 1f);
-            FlatGlow("Launch Glow", world.transform, m.lineGlow, new Vector3(0f, 0.003f, lineZ), 90f, new Vector2(0.6f, hw * 2f));
+            FlatGlow("Launch Glow", world.transform, mats.lineGlow, new Vector3(0f, 0.003f, lineZ), 90f, new Vector2(0.6f, hw * 2f));
 
             var boardViewGo = new GameObject("Board View");
             boardViewGo.transform.SetParent(world.transform, false);
             var content = new GameObject("Content").transform;
             content.SetParent(boardViewGo.transform, false);
             var boardView = boardViewGo.AddComponent<BoardView>();
-            Wire(boardView, "labelPrefab", p.block);
+            Wire(boardView, "labelPrefab", worldPrefabs.block);
             Wire(boardView, "puckMesh", MeshFactory.BuildPuckAsset());
-            Wire(boardView, "ballPickupPrefab", p.ballPickup);
-            Wire(boardView, "starPickupPrefab", p.starPickup);
-            Wire(boardView, "blockMaterial", m.block);
-            Wire(boardView, "blockGlowMaterial", m.blockGlow);
-            Wire(boardView, "flashMaterial", m.flash);
+            Wire(boardView, "ballPickupPrefab", worldPrefabs.ballPickup);
+            Wire(boardView, "starPickupPrefab", worldPrefabs.starPickup);
+            Wire(boardView, "blockMaterial", mats.block);
+            Wire(boardView, "blockGlowMaterial", mats.blockGlow);
+            Wire(boardView, "flashMaterial", mats.flash);
             Wire(boardView, "content", content);
 
             var balls = new GameObject("Balls").AddComponent<BallsView>();
@@ -177,7 +177,7 @@ namespace Balls99.EditorTools
             var markerGo = new GameObject("Launch Marker");
             markerGo.transform.SetParent(world.transform, false);
             markerGo.transform.localPosition = new Vector3(0f, 0.004f, rules.LaunchZ - 0.62f);
-            var dot = Primitive(PrimitiveType.Sphere, "Dot", markerGo.transform, m.ball);
+            var dot = Primitive(PrimitiveType.Sphere, "Dot", markerGo.transform, mats.ball);
             dot.transform.localPosition = new Vector3(-0.22f, 0f, 0f);
             dot.transform.localScale = new Vector3(0.2f, 0.02f, 0.2f);
             var count = WorldText("Count", markerGo.transform, "1", 4.2f, new Vector3(0.62f, 0f, 0f), new Vector3(90f, 0f, 0f), TextAlignmentOptions.Left);
@@ -189,10 +189,10 @@ namespace Balls99.EditorTools
             // effects
             var fxGo = new GameObject("Fx");
             fx = fxGo.AddComponent<FxService>();
-            Wire(fx, "sparks", BuildSparks(m, fxGo.transform));
-            Wire(fx, "shards", BuildShards(m, fxGo.transform));
-            Wire(fx, "rings", BuildRings(m, fxGo.transform));
-            Wire(fx, "floatingTextPrefab", p.floatingText);
+            Wire(fx, "sparks", BuildSparks(mats, fxGo.transform));
+            Wire(fx, "shards", BuildShards(mats, fxGo.transform));
+            Wire(fx, "rings", BuildRings(mats, fxGo.transform));
+            Wire(fx, "floatingTextPrefab", worldPrefabs.floatingText);
 
             // game
             var gameGo = new GameObject("Game");
@@ -212,7 +212,11 @@ namespace Balls99.EditorTools
         static void BuildVolume()
         {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(VolumePath));
-            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumePath) != null) AssetDatabase.DeleteAsset(VolumePath);
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumePath) != null)
+            {
+                AssetDatabase.DeleteAsset(VolumePath);
+            }
+
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, VolumePath);
 
@@ -226,10 +230,10 @@ namespace Balls99.EditorTools
             vignette.intensity.Override(0.3f);
             vignette.color.Override(new Color(0.08f, 0f, 0.15f));
             vignette.smoothness.Override(0.5f);
-            foreach (var c in profile.components)
+            foreach (var component in profile.components)
             {
-                c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
-                AssetDatabase.AddObjectToAsset(c, profile);
+                component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(component, profile);
             }
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
@@ -276,7 +280,7 @@ namespace Balls99.EditorTools
             return ps;
         }
 
-        static ParticleSystem BuildSparks(Mats m, Transform parent)
+        static ParticleSystem BuildSparks(Mats mats, Transform parent)
         {
             var ps = NewSystem("Sparks", parent, out var main);
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.45f);
@@ -292,14 +296,14 @@ namespace Balls99.EditorTools
             var color = ps.colorOverLifetime;
             color.enabled = true;
             color.color = Fade(new[] { 0f, 0.6f, 1f }, new[] { 1f, 1f, 0f });
-            var r = Renderer(ps.gameObject, m.spark);
-            r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.velocityScale = 0.06f;
-            r.lengthScale = 1.5f;
+            var particleSystemRenderer = Renderer(ps.gameObject, mats.spark);
+            particleSystemRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+            particleSystemRenderer.velocityScale = 0.06f;
+            particleSystemRenderer.lengthScale = 1.5f;
             return ps;
         }
 
-        static ParticleSystem BuildShards(Mats m, Transform parent)
+        static ParticleSystem BuildShards(Mats mats, Transform parent)
         {
             var ps = NewSystem("Shards", parent, out var main);
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1f);
@@ -332,14 +336,14 @@ namespace Balls99.EditorTools
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
-            var r = Renderer(ps.gameObject, m.shard);
-            r.renderMode = ParticleSystemRenderMode.Mesh;
-            r.mesh = BuiltinMesh(PrimitiveType.Cube);
-            r.alignment = ParticleSystemRenderSpace.World;
+            var particleSystemRenderer = Renderer(ps.gameObject, mats.shard);
+            particleSystemRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+            particleSystemRenderer.mesh = BuiltinMesh(PrimitiveType.Cube);
+            particleSystemRenderer.alignment = ParticleSystemRenderSpace.World;
             return ps;
         }
 
-        static ParticleSystem BuildRings(Mats m, Transform parent)
+        static ParticleSystem BuildRings(Mats mats, Transform parent)
         {
             var ps = NewSystem("Shockwaves", parent, out var main);
             main.startLifetime = 0.4f;
@@ -354,12 +358,12 @@ namespace Balls99.EditorTools
             var color = ps.colorOverLifetime;
             color.enabled = true;
             color.color = Fade(new[] { 0f, 1f }, new[] { 1f, 0f });
-            var r = Renderer(ps.gameObject, m.shockwave);
-            r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            var particleSystemRenderer = Renderer(ps.gameObject, mats.shockwave);
+            particleSystemRenderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
             return ps;
         }
 
-        static void BuildBackgroundParticles(Mats m)
+        static void BuildBackgroundParticles(Mats mats)
         {
             var go = new GameObject("Background Particles");
             go.transform.position = new Vector3(0f, -2.5f, 6f);
@@ -382,26 +386,30 @@ namespace Balls99.EditorTools
             var color = ps.colorOverLifetime;
             color.enabled = true;
             color.color = Fade(new[] { 0f, 0.2f, 0.8f, 1f }, new[] { 0f, 1f, 1f, 0f });
-            Renderer(go, m.bgParticle);
+            Renderer(go, mats.bgParticle);
         }
 
         static ParticleSystem.MinMaxGradient Fade(float[] times, float[] alphas)
         {
-            var g = new Gradient();
-            var a = new GradientAlphaKey[times.Length];
-            for (int i = 0; i < times.Length; i++) a[i] = new GradientAlphaKey(alphas[i], times[i]);
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, a);
-            return new ParticleSystem.MinMaxGradient(g);
+            var gradient = new Gradient();
+            var gradientAlphaKeys = new GradientAlphaKey[times.Length];
+            for (int timeIndex = 0; timeIndex < times.Length; timeIndex++)
+            {
+                gradientAlphaKeys[timeIndex] = new GradientAlphaKey(alphas[timeIndex], times[timeIndex]);
+            }
+
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, gradientAlphaKeys);
+            return new ParticleSystem.MinMaxGradient(gradient);
         }
 
         static ParticleSystemRenderer Renderer(GameObject go, Material mat)
         {
-            var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = mat;
-            r.renderMode = ParticleSystemRenderMode.Billboard;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            return r;
+            var particleSystemRenderer = go.GetComponent<ParticleSystemRenderer>();
+            particleSystemRenderer.sharedMaterial = mat;
+            particleSystemRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+            particleSystemRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            particleSystemRenderer.receiveShadows = false;
+            return particleSystemRenderer;
         }
     }
 }

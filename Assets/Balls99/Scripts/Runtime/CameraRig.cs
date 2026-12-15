@@ -17,6 +17,47 @@ namespace Balls99.Runtime
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
     {
+
+        //--------- Unity Methods ------
+        void LateUpdate()
+        {
+            if (_rules == null)
+            {
+                return;
+            }
+
+            if (Screen.width != _width || Screen.height != _height)
+            {
+                Fit();
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            _lean = Mathf.Lerp(_lean, _leanTarget, 1f - Mathf.Exp(-dt * 4f));
+            float breathe = Mathf.Sin(Time.unscaledTime * 0.7f) * 0.25f; // never fully static
+
+            // orbit around the board centre: yaw for the lean, plus a tiny pitch breathing
+            // orbiting around the camera's own up axis swings it sideways around the target in both views,
+            // revealing the puck sides (around world up it would just spin a top-down board)
+            var orbit = Quaternion.AngleAxis(-_lean * _view.lean, _baseRotation * Vector3.up) * Quaternion.AngleAxis(breathe, _baseRotation * Vector3.right);
+            var rot = orbit * _baseRotation;
+            Vector3 pos = _target - rot * Vector3.forward * _distance;
+
+            if (_shake > 0f)
+            {
+                _shake = Mathf.MoveTowards(_shake, 0f, dt * 0.6f);
+                float shakeTime = Time.unscaledTime * 60f;
+                pos += rot * new Vector3((Mathf.PerlinNoise(shakeTime, 0f) - 0.5f) * _shake, (Mathf.PerlinNoise(0f, shakeTime) - 0.5f) * _shake, 0f);
+            }
+            if (_punch > 0f)
+            {
+                _punch = Mathf.MoveTowards(_punch, 0f, dt * 3f);
+            }
+
+            _cam.fieldOfView = _view.fov * (1f - 0.035f * _punch * _punch);
+
+            transform.SetPositionAndRotation(pos, rot);
+        }
+        //--------- Unity Methods ------
         [Serializable]
         struct ViewSettings
         {
@@ -98,34 +139,6 @@ namespace Balls99.Runtime
         /// <summary>-1..1 aim direction; the camera orbits gently towards it.</summary>
         public void SetLean(float normalized) => _leanTarget = Mathf.Clamp(normalized, -1f, 1f);
 
-        void LateUpdate()
-        {
-            if (_rules == null) return;
-            if (Screen.width != _width || Screen.height != _height) Fit();
-
-            float dt = Time.unscaledDeltaTime;
-            _lean = Mathf.Lerp(_lean, _leanTarget, 1f - Mathf.Exp(-dt * 4f));
-            float breathe = Mathf.Sin(Time.unscaledTime * 0.7f) * 0.25f; // never fully static
-
-            // orbit around the board centre: yaw for the lean, plus a tiny pitch breathing
-            // orbiting around the camera's own up axis swings it sideways around the target in both views,
-            // revealing the puck sides (around world up it would just spin a top-down board)
-            var orbit = Quaternion.AngleAxis(-_lean * _view.lean, _baseRotation * Vector3.up) * Quaternion.AngleAxis(breathe, _baseRotation * Vector3.right);
-            var rot = orbit * _baseRotation;
-            Vector3 pos = _target - rot * Vector3.forward * _distance;
-
-            if (_shake > 0f)
-            {
-                _shake = Mathf.MoveTowards(_shake, 0f, dt * 0.6f);
-                float t = Time.unscaledTime * 60f;
-                pos += rot * new Vector3((Mathf.PerlinNoise(t, 0f) - 0.5f) * _shake, (Mathf.PerlinNoise(0f, t) - 0.5f) * _shake, 0f);
-            }
-            if (_punch > 0f) _punch = Mathf.MoveTowards(_punch, 0f, dt * 3f);
-            _cam.fieldOfView = _view.fov * (1f - 0.035f * _punch * _punch);
-
-            transform.SetPositionAndRotation(pos, rot);
-        }
-
         public void Fit()
         {
             _width = Screen.width;
@@ -133,10 +146,14 @@ namespace Balls99.Runtime
 
             float hw = _rules.HalfWidth + railWidth;
             float near = _rules.LaunchZ - belowLine, far = _rules.TopZ + railWidth;
-            _points[0] = new Vector3(-hw, 0f, near); _points[1] = new Vector3(hw, 0f, near);
-            _points[2] = new Vector3(-hw, 0f, far);  _points[3] = new Vector3(hw, 0f, far);
-            _points[4] = new Vector3(-hw, 0.4f, near); _points[5] = new Vector3(hw, 0.4f, near);
-            _points[6] = new Vector3(-hw, 0.4f, far);  _points[7] = new Vector3(hw, 0.4f, far);
+            _points[0] = new Vector3(-hw, 0f, near);
+            _points[1] = new Vector3(hw, 0f, near);
+            _points[2] = new Vector3(-hw, 0f, far);
+            _points[3] = new Vector3(hw, 0f, far);
+            _points[4] = new Vector3(-hw, 0.4f, near);
+            _points[5] = new Vector3(hw, 0.4f, near);
+            _points[6] = new Vector3(-hw, 0.4f, far);
+            _points[7] = new Vector3(hw, 0.4f, far);
 
             _cam.fieldOfView = _view.fov;
             _baseRotation = Quaternion.Euler(_view.pitch, 0f, 0f);
@@ -150,11 +167,18 @@ namespace Balls99.Runtime
             for (int iteration = 0; iteration < 4; iteration++)
             {
                 float lo = 1f, hi = 300f;
-                for (int i = 0; i < 30; i++)
+                for (int index = 0; index < 30; index++)
                 {
                     float mid = (lo + hi) * 0.5f;
                     transform.position = target - fwd * mid;
-                    if (Fits()) hi = mid; else lo = mid;
+                    if (Fits())
+                    {
+                        hi = mid;
+                    }
+                    else
+                    {
+                        lo = mid;
+                    }
                 }
                 distance = hi * lean;
                 transform.position = target - fwd * distance;
@@ -180,23 +204,26 @@ namespace Balls99.Runtime
 
         bool Fits()
         {
-            for (int i = 0; i < _points.Length; i++)
+            for (int pointIndex = 0; pointIndex < _points.Length; pointIndex++)
             {
-                Vector3 v = _cam.WorldToViewportPoint(_points[i]);
-                if (v.z <= 0f || v.x < sideMargin || v.x > 1f - sideMargin || v.y < bottomMargin || v.y > 1f - topMargin)
+                Vector3 viewportPoint = _cam.WorldToViewportPoint(_points[pointIndex]);
+                if (viewportPoint.z <= 0f || viewportPoint.x < sideMargin || viewportPoint.x > 1f - sideMargin || viewportPoint.y < bottomMargin || viewportPoint.y > 1f - topMargin)
+                {
                     return false;
+                }
             }
             return true;
         }
 
         void Bounds(out float minY, out float maxY)
         {
-            minY = float.MaxValue; maxY = float.MinValue;
-            for (int i = 0; i < _points.Length; i++)
+            minY = float.MaxValue;
+            maxY = float.MinValue;
+            for (int pointIndex = 0; pointIndex < _points.Length; pointIndex++)
             {
-                float y = _cam.WorldToViewportPoint(_points[i]).y;
-                minY = Mathf.Min(minY, y);
-                maxY = Mathf.Max(maxY, y);
+                float yPosition = _cam.WorldToViewportPoint(_points[pointIndex]).y;
+                minY = Mathf.Min(minY, yPosition);
+                maxY = Mathf.Max(maxY, yPosition);
             }
         }
     }

@@ -49,7 +49,11 @@ namespace Balls99.Runtime
 
         public bool TrySpendStars(int amount)
         {
-            if (Data.stars < amount) return false;
+            if (Data.stars < amount)
+            {
+                return false;
+            }
+
             Data.stars -= amount;
             Save();
             return true;

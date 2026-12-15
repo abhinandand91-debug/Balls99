@@ -25,7 +25,11 @@ namespace Balls99.Tests
         /// <summary>Drives the same entry points as the touch surface: press, slide, release.</summary>
         IEnumerator ShootAt(float angle)
         {
-            while (_game.State != GameState.Aiming) yield return null;
+            while (_game.State != GameState.Aiming)
+            {
+                yield return null;
+            }
+
             _aim.ResetAim();
             _aim.PointerDown(0, new Vector2(Screen.width * 0.5f, 200f));
             _aim.PointerDrag(0, new Vector2(Screen.width * 0.5f + angle / 170f * Screen.width, 200f));
@@ -48,7 +52,11 @@ namespace Balls99.Tests
             {
                 yield return ShootAt(angles[turns % angles.Length]);
                 Assert.AreEqual(GameState.Shooting, _game.State);
-                while (_game.State == GameState.Shooting || _game.State == GameState.Advancing) yield return null;
+                while (_game.State == GameState.Shooting || _game.State == GameState.Advancing)
+                {
+                    yield return null;
+                }
+
                 turns++;
                 Assert.AreEqual(turns, _game.Score);
             }
@@ -65,8 +73,12 @@ namespace Balls99.Tests
         public IEnumerator BootLoadsGameScene()
         {
             yield return SceneManager.LoadSceneAsync("Boot");
-            float t = 0f;
-            while (Object.FindAnyObjectByType<GameController>() == null && t < 15f) { t += Time.unscaledDeltaTime; yield return null; }
+            float elapsed = 0f;
+            while (Object.FindAnyObjectByType<GameController>() == null && elapsed < 15f)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
             Assert.IsNotNull(Object.FindAnyObjectByType<GameController>(), "boot must hand over to the Game scene");
             yield return null;
             Assert.AreEqual("Game", SceneManager.GetActiveScene().name);
@@ -80,7 +92,11 @@ namespace Balls99.Tests
             _game.SetView(ViewMode.Tilted);
             yield return ShootAt(15f);
             _game.SetView(ViewMode.Flat);
-            while (_game.State == GameState.Shooting || _game.State == GameState.Advancing) yield return null;
+            while (_game.State == GameState.Shooting || _game.State == GameState.Advancing)
+            {
+                yield return null;
+            }
+
             Assert.AreEqual(1, _game.Score);
         }
 
@@ -92,8 +108,12 @@ namespace Balls99.Tests
             yield return ShootAt(10f);
             yield return null;
             _game.Recall();
-            float t = 0f;
-            while (_game.State == GameState.Shooting && t < 3f) { t += Time.deltaTime; yield return null; }
+            float elapsed = 0f;
+            while (_game.State == GameState.Shooting && elapsed < 3f)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
             Assert.AreNotEqual(GameState.Shooting, _game.State);
         }
 
@@ -121,10 +141,13 @@ namespace Balls99.Tests
             yield return Shot(cam, rt, dir, "2_aim");
 
             Time.timeScale = 3f;
-            for (int i = 0; i < 6; i++)
+            for (int index = 0; index < 6; index++)
             {
-                yield return ShootAt(i % 2 == 0 ? -30f : 25f);
-                while (_game.State != GameState.Aiming) yield return null;
+                yield return ShootAt(index % 2 == 0 ? -30f : 25f);
+                while (_game.State != GameState.Aiming)
+                {
+                    yield return null;
+                }
             }
             Time.timeScale = 1f;
             _aim.PointerDown(0, new Vector2(Screen.width * 0.5f, 200f));
@@ -155,7 +178,10 @@ namespace Balls99.Tests
         static IEnumerator WaitUnscaled(float seconds)
         {
             float end = Time.unscaledTime + seconds;
-            while (Time.unscaledTime < end) yield return null;
+            while (Time.unscaledTime < end)
+            {
+                yield return null;
+            }
         }
 
         static IEnumerator Shot(Camera cam, RenderTexture rt, string dir, string name)

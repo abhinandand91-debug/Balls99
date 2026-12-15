@@ -43,7 +43,11 @@ namespace Balls99.Core
 
         public void SetRow(int row, Cell[] cells)
         {
-            if (cells.Length != Columns) throw new ArgumentException("Row length must equal column count", nameof(cells));
+            if (cells.Length != Columns)
+            {
+                throw new ArgumentException("Row length must equal column count", nameof(cells));
+            }
+
             Array.Copy(cells, 0, _cells, row * Columns, Columns);
         }
 
@@ -52,8 +56,14 @@ namespace Balls99.Core
         public bool HasBlockInRow(int row)
         {
             int start = row * Columns;
-            for (int i = start; i < start + Columns; i++)
-                if (_cells[i].kind == CellKind.Block) return true;
+            for (int index = start; index < start + Columns; index++)
+            {
+                if (_cells[index].kind == CellKind.Block)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
@@ -62,10 +72,16 @@ namespace Balls99.Core
 
         public int CountBlocks()
         {
-            int n = 0;
-            for (int i = 0; i < _cells.Length; i++)
-                if (_cells[i].kind == CellKind.Block) n++;
-            return n;
+            int count = 0;
+            for (int cellIndex = 0; cellIndex < _cells.Length; cellIndex++)
+            {
+                if (_cells[cellIndex].kind == CellKind.Block)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /// <summary>Moves every row down by one and empties row 0. Pickups in the last row are resolved.</summary>
@@ -73,10 +89,16 @@ namespace Balls99.Core
         {
             var result = new ShiftResult();
             int last = (Rows - 1) * Columns;
-            for (int i = last; i < last + Columns; i++)
+            for (int index = last; index < last + Columns; index++)
             {
-                if (_cells[i].kind == CellKind.BallPickup) result.ballsCollected++;
-                else if (_cells[i].kind == CellKind.Star) result.starsLost++;
+                if (_cells[index].kind == CellKind.BallPickup)
+                {
+                    result.ballsCollected++;
+                }
+                else if (_cells[index].kind == CellKind.Star)
+                {
+                    result.starsLost++;
+                }
             }
             Array.Copy(_cells, 0, _cells, Columns, last);
             Array.Clear(_cells, 0, Columns);

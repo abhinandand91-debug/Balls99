@@ -80,6 +80,7 @@ namespace Balls99.Runtime
 
         static readonly int[] ComboMilestones = { 3, 5, 8, 12, 16, 20, 25, 30, 40, 50 };
 
+        //--------- Unity Methods ------
         void Awake()
         {
             FrameRate.Apply();
@@ -104,8 +105,48 @@ namespace Balls99.Runtime
             ApplySkin();
         }
 
-        void Start() => GoToMenu();
+        void Start()
+        {
+            GoToMenu();
+        }
 
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 1f / 20f);
+            BeatPulse = Mathf.Exp(-Clock.Phase * 7f);
+            Shader.SetGlobalFloat(BeatId, BeatPulse);
+            boardView.BeatPulse = BeatPulse;
+            cameraRig.SetLean(State == GameState.Aiming ? aim.Angle / config.board.maxAimAngle : 0f);
+            switch (State)
+            {
+                case GameState.Shooting:
+                    UpdateShooting(dt);
+                    break;
+                case GameState.Advancing:
+                    if (!boardView.IsShifting)
+                    {
+                        if (_gameOverPending)
+                        {
+                            EnterGameOver();
+                        }
+                        else
+                        {
+                            SetState(GameState.Aiming);
+                        }
+                    }
+                    break;
+            }
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && Save != null)
+            {
+                Save.Save();
+            }
+        }
+
+        //--------- Unity Methods ------
         // ---------------------------------------------------------------- run lifecycle
 
         public void StartGame() => StartGame(Mode);
@@ -155,20 +196,34 @@ namespace Balls99.Runtime
         {
             Paused = paused;
             Time.timeScale = paused ? 0f : 1f;
-            if (paused) aim.Cancel();
+            if (paused)
+            {
+                aim.Cancel();
+            }
         }
 
         /// <summary>Drop every ball straight back to the line and end the volley early.</summary>
         public void Recall()
         {
-            if (State == GameState.Shooting) _sim.RecallAll();
+            if (State == GameState.Shooting)
+            {
+                _sim.RecallAll();
+            }
         }
 
         public bool Revive()
         {
-            if (!CanRevive || !Save.TrySpendStars(config.reviveCost)) return false;
+            if (!CanRevive || !Save.TrySpendStars(config.reviveCost))
+            {
+                return false;
+            }
+
             _revived = true;
-            for (int r = _board.Rows - 3; r < _board.Rows; r++) _board.ClearRow(r);
+            for (int row = _board.Rows - 3; row < _board.Rows; row++)
+            {
+                _board.ClearRow(row);
+            }
+
             boardView.Rebuild();
             boardView.SetDanger(false);
             fx.Flash(new Color(0.3f, 1f, 0.5f), 0.4f);
@@ -189,8 +244,14 @@ namespace Balls99.Runtime
         {
             var skins = config.skins;
             var color = Color.white;
-            for (int i = 0; i < skins.Length; i++)
-                if (skins[i].id == Save.Data.selectedSkin) color = skins[i].color;
+            for (int skinIndex = 0; skinIndex < skins.Length; skinIndex++)
+            {
+                if (skins[skinIndex].id == Save.Data.selectedSkin)
+                {
+                    color = skins[skinIndex].color;
+                }
+            }
+
             _skinColor = color;
             ballsView.SetColor(color);
         }
@@ -199,7 +260,11 @@ namespace Balls99.Runtime
 
         void Shoot(float angle)
         {
-            if (State != GameState.Aiming || Paused) return;
+            if (State != GameState.Aiming || Paused)
+            {
+                return;
+            }
+
             _shotDirection = config.board.AimDirection(angle);
             _turnTime = 0f;
             _launchTimer = config.launchInterval; // first ball leaves this frame
@@ -250,31 +315,15 @@ namespace Balls99.Runtime
             PointsChanged?.Invoke(Points);
         }
 
-        void Update()
-        {
-            float dt = Mathf.Min(Time.deltaTime, 1f / 20f);
-            BeatPulse = Mathf.Exp(-Clock.Phase * 7f);
-            Shader.SetGlobalFloat(BeatId, BeatPulse);
-            boardView.BeatPulse = BeatPulse;
-            cameraRig.SetLean(State == GameState.Aiming ? aim.Angle / config.board.maxAimAngle : 0f);
-            switch (State)
-            {
-                case GameState.Shooting: UpdateShooting(dt); break;
-                case GameState.Advancing:
-                    if (!boardView.IsShifting)
-                    {
-                        if (_gameOverPending) EnterGameOver();
-                        else SetState(GameState.Aiming);
-                    }
-                    break;
-            }
-        }
-
         void UpdateShooting(float dt)
         {
             _turnTime += dt;
             float speed = config.SpeedFor(_turnTime);
-            if (speed != Speed) SetSpeed(speed);
+            if (speed != Speed)
+            {
+                SetSpeed(speed);
+            }
+
             float simDt = dt * speed;
 
             _launchTimer += simDt;
@@ -288,8 +337,15 @@ namespace Balls99.Runtime
             launchMarker.SetCount(_sim.Count - _sim.LaunchedCount);
 
             _sim.Step(simDt);
-            if (_sim.HasGatherX) launchMarker.SetX(_sim.GatherX, false);
-            if (_sim.IsTurnComplete) EndTurn();
+            if (_sim.HasGatherX)
+            {
+                launchMarker.SetX(_sim.GatherX, false);
+            }
+
+            if (_sim.IsTurnComplete)
+            {
+                EndTurn();
+            }
         }
 
         void EndTurn()
@@ -328,10 +384,21 @@ namespace Balls99.Runtime
             if (Mode == GameMode.Daily)
             {
                 string today = DailySeed.Key(DailySeed.TodayUtc);
-                if (Save.Data.dailyKey != today) { Save.Data.dailyKey = today; Save.Data.dailyBest = 0; }
-                if (Points > Save.Data.dailyBest) Save.Data.dailyBest = Points;
+                if (Save.Data.dailyKey != today)
+                {
+                    Save.Data.dailyKey = today;
+                    Save.Data.dailyBest = 0;
+                }
+                if (Points > Save.Data.dailyBest)
+                {
+                    Save.Data.dailyBest = Points;
+                }
             }
-            else if (Points > Save.Data.best) Save.Data.best = Points;
+            else if (Points > Save.Data.best)
+            {
+                Save.Data.best = Points;
+            }
+
             Save.Save();
             audioService.Play(Sfx.GameOver);
             Haptics.Heavy();
@@ -350,7 +417,11 @@ namespace Balls99.Runtime
         {
             State = state;
             aim.Active = state == GameState.Aiming;
-            if (state == GameState.Aiming) launchMarker.SetCount(BallCount);
+            if (state == GameState.Aiming)
+            {
+                launchMarker.SetCount(BallCount);
+            }
+
             StateChanged?.Invoke(state);
         }
 
@@ -416,11 +487,7 @@ namespace Balls99.Runtime
             }
         }
 
-        void ISimulationListener.OnBallLanded(int ball, bool first) { }
-
-        void OnApplicationPause(bool paused)
-        {
-            if (paused && Save != null) Save.Save();
-        }
+        void ISimulationListener.OnBallLanded(int ball, bool first)
+        { }
     }
 }

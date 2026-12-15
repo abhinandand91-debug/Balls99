@@ -18,7 +18,10 @@ namespace Balls99.EditorTools
             var icon = Load("app_icon");
             var fg = Load("app_icon_foreground");
             var bg = Load("app_icon_background");
-            if (icon == null) return;
+            if (icon == null)
+            {
+                return;
+            }
 
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
@@ -26,13 +29,21 @@ namespace Balls99.EditorTools
             if (fg != null && bg != null)
             {
                 var adaptive = PlayerSettings.GetPlatformIcons(android, AndroidPlatformIconKind.Adaptive);
-                foreach (var slot in adaptive) slot.SetTextures(bg, fg);
+                foreach (var slot in adaptive)
+                {
+                    slot.SetTextures(bg, fg);
+                }
+
                 PlayerSettings.SetPlatformIcons(android, AndroidPlatformIconKind.Adaptive, adaptive);
             }
             foreach (var kind in new[] { AndroidPlatformIconKind.Round, AndroidPlatformIconKind.Legacy })
             {
                 var icons = PlayerSettings.GetPlatformIcons(android, kind);
-                foreach (var slot in icons) slot.SetTexture(icon);
+                foreach (var slot in icons)
+                {
+                    slot.SetTexture(icon);
+                }
+
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
         }
@@ -41,7 +52,11 @@ namespace Balls99.EditorTools
         {
             string path = $"{Dir}/{name}.png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer == null) return null;
+            if (importer == null)
+            {
+                return null;
+            }
+
             if (importer.textureType != TextureImporterType.Default || importer.mipmapEnabled || importer.textureCompression != TextureImporterCompression.Uncompressed)
             {
                 importer.textureType = TextureImporterType.Default;

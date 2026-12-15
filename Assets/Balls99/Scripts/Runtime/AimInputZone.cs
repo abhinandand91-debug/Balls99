@@ -8,8 +8,8 @@ namespace Balls99.Runtime
     {
         [SerializeField] AimController aim;
 
-        public void OnPointerDown(PointerEventData e) => aim.PointerDown(e.pointerId, e.position);
-        public void OnDrag(PointerEventData e) => aim.PointerDrag(e.pointerId, e.position);
-        public void OnPointerUp(PointerEventData e) => aim.PointerUp(e.pointerId);
+        public void OnPointerDown(PointerEventData eventData) => aim.PointerDown(eventData.pointerId, eventData.position);
+        public void OnDrag(PointerEventData eventData) => aim.PointerDrag(eventData.pointerId, eventData.position);
+        public void OnPointerUp(PointerEventData eventData) => aim.PointerUp(eventData.pointerId);
     }
 }

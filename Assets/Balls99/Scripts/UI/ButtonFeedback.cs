@@ -29,6 +29,9 @@ namespace Balls99.UI
         float _flare;
         float _phase;
 
+        bool Animated => idleAmount > 0f || glow != null;
+
+        //--------- Unity Methods ------
         void Awake()
         {
             _base = transform.localScale;
@@ -38,31 +41,6 @@ namespace Balls99.UI
                 _glowAlpha = glow.color.a;
             }
             _phase = Random.value * 6.28f; // buttons on the same screen don't breathe in lockstep
-        }
-
-        bool Animated => idleAmount > 0f || glow != null;
-
-        public void OnPointerDown(PointerEventData e)
-        {
-            _target = pressedScale;
-            _flare = 1f;
-            enabled = true;
-            if (_game == null) _game = FindAnyObjectByType<GameController>();
-            if (_game != null)
-            {
-                _game.Audio.Play(Sfx.Click);
-                _game.Haptics.Light();
-            }
-        }
-
-        public void OnPointerUp(PointerEventData e) { _target = 1f; enabled = true; }
-        public void OnPointerExit(PointerEventData e) { _target = 1f; enabled = true; }
-
-        void OnDisable()
-        {
-            _current = _target = 1f;
-            _velocity = 0f;
-            transform.localScale = _base;
         }
 
         void Update()
@@ -81,11 +59,11 @@ namespace Balls99.UI
             if (glow != null)
             {
                 _flare = Mathf.MoveTowards(_flare, 0f, dt * 3f);
-                float g = 0.5f + 0.5f * wave;
-                var c = glow.color;
-                c.a = Mathf.Clamp01(_glowAlpha * (1f - glowPulse + glowPulse * 2f * g) + _flare * 0.4f);
-                glow.color = c;
-                glow.rectTransform.localScale = _glowBase * (1f + 0.06f * g + 0.12f * _flare);
+                float glowAmount = 0.5f + 0.5f * wave;
+                var glowColor = glow.color;
+                glowColor.a = Mathf.Clamp01(_glowAlpha * (1f - glowPulse + glowPulse * 2f * glowAmount) + _flare * 0.4f);
+                glow.color = glowColor;
+                glow.rectTransform.localScale = _glowBase * (1f + 0.06f * glowAmount + 0.12f * _flare);
             }
 
             bool settled = Mathf.Abs(_current - _target) < 0.001f && Mathf.Abs(_velocity) < 0.01f;
@@ -93,8 +71,47 @@ namespace Balls99.UI
             {
                 _current = _target;
                 transform.localScale = _base * _current;
-                if (_target == 1f) enabled = false;
+                if (_target == 1f)
+                {
+                    enabled = false;
+                }
             }
+        }
+
+        void OnDisable()
+        {
+            _current = _target = 1f;
+            _velocity = 0f;
+            transform.localScale = _base;
+        }
+
+        //--------- Unity Methods ------
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            _target = pressedScale;
+            _flare = 1f;
+            enabled = true;
+            if (_game == null)
+            {
+                _game = FindAnyObjectByType<GameController>();
+            }
+
+            if (_game != null)
+            {
+                _game.Audio.Play(Sfx.Click);
+                _game.Haptics.Light();
+            }
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            _target = 1f;
+            enabled = true;
+        }
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _target = 1f;
+            enabled = true;
         }
     }
 }

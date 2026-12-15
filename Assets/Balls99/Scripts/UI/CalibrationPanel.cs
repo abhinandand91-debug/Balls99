@@ -32,6 +32,30 @@ namespace Balls99.UI
 
         BeatClock Clock => _ui.Game.Clock;
 
+        //--------- Unity Methods ------
+        protected override void Update()
+        {
+            base.Update();
+            if (!IsVisible || _ui == null)
+            {
+                return;
+            }
+
+            // keep one tick queued ahead on the beat grid (sample-accurate, independent of frame rate)
+            var (index, dsp) = Clock.NextBeat(0.05);
+            if (index > _scheduled)
+            {
+                _ui.Game.Audio.ScheduleTick(dsp);
+                _scheduled = index;
+            }
+
+            // the ring flashes on the calibrated beat, so after calibrating it should line up with the tick you hear
+            float pulse = Mathf.Exp(-Clock.Phase * 7f);
+            _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 5f);
+            pulseRing.localScale = Vector3.one * (1f + 0.35f * pulse + 0.15f * _flash);
+        }
+
+        //--------- Unity Methods ------
         public void Init(UIManager ui)
         {
             _ui = ui;
@@ -60,13 +84,20 @@ namespace Balls99.UI
         }
 
         /// <summary>Taps anywhere on the card count (the buttons swallow their own presses).</summary>
-        public void OnPointerDown(PointerEventData e)
+        public void OnPointerDown(PointerEventData eventData)
         {
-            if (!IsVisible) return;
+            if (!IsVisible)
+            {
+                return;
+            }
+
             _taps.Add(Clock.RawOffsetFromBeat());
             _flash = 1f;
             RefreshDots();
-            if (_taps.Count < TapsNeeded) return;
+            if (_taps.Count < TapsNeeded)
+            {
+                return;
+            }
 
             int ms = Mathf.RoundToInt((float)(BeatClock.CalibrationFromTaps(_taps) * 1000.0));
             Apply(ms);
@@ -88,26 +119,10 @@ namespace Balls99.UI
 
         void RefreshDots()
         {
-            for (int i = 0; i < tapDots.Length; i++) tapDots[i].color = i < _taps.Count ? dotOn : dotOff;
-        }
-
-        protected override void Update()
-        {
-            base.Update();
-            if (!IsVisible || _ui == null) return;
-
-            // keep one tick queued ahead on the beat grid (sample-accurate, independent of frame rate)
-            var (index, dsp) = Clock.NextBeat(0.05);
-            if (index > _scheduled)
+            for (int tapDotIndex = 0; tapDotIndex < tapDots.Length; tapDotIndex++)
             {
-                _ui.Game.Audio.ScheduleTick(dsp);
-                _scheduled = index;
+                tapDots[tapDotIndex].color = tapDotIndex < _taps.Count ? dotOn : dotOff;
             }
-
-            // the ring flashes on the calibrated beat, so after calibrating it should line up with the tick you hear
-            float pulse = Mathf.Exp(-Clock.Phase * 7f);
-            _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 5f);
-            pulseRing.localScale = Vector3.one * (1f + 0.35f * pulse + 0.15f * _flash);
         }
     }
 }

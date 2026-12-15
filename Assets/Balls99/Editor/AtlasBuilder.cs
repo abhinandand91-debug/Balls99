@@ -19,9 +19,15 @@ namespace Balls99.EditorTools
         [InitializeOnLoadMethod]
         static void EnsurePacking()
         {
-            if (Application.isBatchMode) return;
+            if (Application.isBatchMode)
+            {
+                return;
+            }
+
             if (EditorSettings.spritePackerMode != SpritePackerMode.SpriteAtlasV2 && EditorSettings.spritePackerMode != SpritePackerMode.SpriteAtlasV2Build)
+            {
                 EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2;
+            }
         }
 
         public static void Build()
@@ -29,12 +35,16 @@ namespace Balls99.EditorTools
             EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2;
 
             var sprites = SpriteFactory.UiSprites
-                .Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFactory.Dir}/{n}.png"))
-                .Where(s => s != null)
+                .Select(uiSprite => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFactory.Dir}/{uiSprite}.png"))
+                .Where(uiSprite => uiSprite != null)
                 .Cast<Object>()
                 .ToArray();
 
-            if (AssetDatabase.LoadMainAssetAtPath(AtlasPath) != null) AssetDatabase.DeleteAsset(AtlasPath);
+            if (AssetDatabase.LoadMainAssetAtPath(AtlasPath) != null)
+            {
+                AssetDatabase.DeleteAsset(AtlasPath);
+            }
+
             var atlas = new SpriteAtlasAsset();
             atlas.Add(sprites);
             SpriteAtlasAsset.Save(atlas, AtlasPath);

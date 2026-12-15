@@ -12,6 +12,7 @@ namespace Balls99.UI
         Image _image;
         float _t;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _image = GetComponent<Image>();
@@ -23,7 +24,11 @@ namespace Balls99.UI
         {
             _t += Time.unscaledDeltaTime / duration;
             _image.color = new Color(0f, 0f, 0f, 1f - Mathf.SmoothStep(0f, 1f, _t));
-            if (_t >= 1f) gameObject.SetActive(false);
+            if (_t >= 1f)
+            {
+                gameObject.SetActive(false);
+            }
         }
+        //--------- Unity Methods ------
     }
 }

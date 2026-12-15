@@ -33,7 +33,9 @@ namespace Balls99.EditorTools
         static void Build(bool appBundle, bool profiling = false)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            {
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+            }
 
             // re-apply name, package id, icons and render settings so a build never ships stale player settings
             ProjectBuilder.ApplyProjectSettings();
@@ -47,7 +49,7 @@ namespace Balls99.EditorTools
 
             var options = new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
                 locationPathName = file,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
@@ -58,8 +60,15 @@ namespace Balls99.EditorTools
             var report = BuildPipeline.BuildPlayer(options);
             var summary = report.summary;
             Debug.Log($"Balls99 android build: {summary.result} -> {file} ({summary.totalSize / (1024f * 1024f):0.0} MB, {summary.totalTime.TotalMinutes:0.0} min, {summary.totalErrors} errors)");
-            if (summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
-            if (summary.result == BuildResult.Succeeded && !Application.isBatchMode) EditorUtility.RevealInFinder(file);
+            if (summary.result != BuildResult.Succeeded && Application.isBatchMode)
+            {
+                EditorApplication.Exit(1);
+            }
+
+            if (summary.result == BuildResult.Succeeded && !Application.isBatchMode)
+            {
+                EditorUtility.RevealInFinder(file);
+            }
         }
     }
 }

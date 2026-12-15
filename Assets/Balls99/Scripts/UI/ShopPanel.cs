@@ -57,7 +57,9 @@ namespace Balls99.UI
             var save = _ui.Game.Save;
             stars.SetText("{0}", save.Data.stars);
             foreach (var item in _items)
+            {
                 item.Refresh(save.Owns(item.Skin.id), save.Data.selectedSkin == item.Skin.id, save.Data.stars >= item.Skin.price);
+            }
         }
     }
 }

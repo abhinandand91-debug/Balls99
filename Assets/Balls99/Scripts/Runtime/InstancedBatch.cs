@@ -31,16 +31,22 @@ namespace Balls99.Runtime
 
         public void Clear() => _count = 0;
 
-        public void Add(in Matrix4x4 m)
+        public void Add(in Matrix4x4 matrix)
         {
-            if (_count == _matrices.Length) System.Array.Resize(ref _matrices, _count * 2);
-            _matrices[_count++] = m;
+            if (_count == _matrices.Length)
+            {
+                System.Array.Resize(ref _matrices, _count * 2);
+            }
+
+            _matrices[_count++] = matrix;
         }
 
         public void Draw()
         {
             for (int start = 0; start < _count; start += MaxPerCall)
+            {
                 Graphics.RenderMeshInstanced(_params, _mesh, 0, _matrices, Mathf.Min(MaxPerCall, _count - start), start);
+            }
         }
     }
 }

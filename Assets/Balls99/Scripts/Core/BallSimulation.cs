@@ -52,9 +52,9 @@ namespace Balls99.Core
             _listener = listener;
         }
 
-        public Vector2 GetPosition(int i) => _pos[i];
-        public Vector2 GetVelocity(int i) => _vel[i];
-        public BallState GetState(int i) => _state[i];
+        public Vector2 GetPosition(int index) => _pos[index];
+        public Vector2 GetVelocity(int index) => _vel[index];
+        public BallState GetState(int index) => _state[index];
 
         /// <summary>Parks <paramref name="count"/> balls at the launch point, ready for a new turn.</summary>
         public void Reset(int count, float launchX)
@@ -69,21 +69,25 @@ namespace Balls99.Core
             IsTurnComplete = count == 0;
             _recalling = false;
             var home = new Vector2(LaunchX, _rules.LaunchZ);
-            for (int i = 0; i < count; i++)
+            for (int index = 0; index < count; index++)
             {
-                _pos[i] = home;
-                _vel[i] = Vector2.zero;
-                _state[i] = BallState.Parked;
+                _pos[index] = home;
+                _vel[index] = Vector2.zero;
+                _state[index] = BallState.Parked;
             }
         }
 
         public bool LaunchNext(Vector2 direction)
         {
-            if (AllLaunched) return false;
-            int i = LaunchedCount++;
-            _state[i] = BallState.Flying;
-            _pos[i] = new Vector2(LaunchX, _rules.LaunchZ);
-            _vel[i] = EnforceMinVertical(direction.normalized * _rules.ballSpeed);
+            if (AllLaunched)
+            {
+                return false;
+            }
+
+            int index = LaunchedCount++;
+            _state[index] = BallState.Flying;
+            _pos[index] = new Vector2(LaunchX, _rules.LaunchZ);
+            _vel[index] = EnforceMinVertical(direction.normalized * _rules.ballSpeed);
             InFlightCount++;
             return true;
         }
@@ -96,34 +100,51 @@ namespace Balls99.Core
                 HasGatherX = true;
                 GatherX = LaunchX;
             }
-            for (int i = LaunchedCount; i < Count; i++) _state[i] = BallState.Landed;
+            for (int index = LaunchedCount; index < Count; index++)
+            {
+                _state[index] = BallState.Landed;
+            }
+
             LaunchedCount = Count;
             _recalling = true;
-            for (int i = 0; i < Count; i++)
+            for (int index = 0; index < Count; index++)
             {
-                if (_state[i] != BallState.Flying) continue;
-                _state[i] = BallState.Returning;
-                _vel[i] = new Vector2(0f, -_rules.ballSpeed * RecallSpeedMultiplier);
+                if (_state[index] != BallState.Flying)
+                {
+                    continue;
+                }
+
+                _state[index] = BallState.Returning;
+                _vel[index] = new Vector2(0f, -_rules.ballSpeed * RecallSpeedMultiplier);
             }
         }
 
         public void Step(float dt)
         {
-            if (dt <= 0f || Count == 0) return;
+            if (dt <= 0f || Count == 0)
+            {
+                return;
+            }
 
             if (InFlightCount > 0)
             {
                 float maxMove = _rules.ballRadius * 0.75f;
                 float fastest = _rules.ballSpeed * (_recalling ? RecallSpeedMultiplier : 1f);
                 int steps = Mathf.Clamp(Mathf.CeilToInt(fastest * dt / maxMove), 1, MaxSubSteps);
-                float h = dt / steps;
-                for (int s = 0; s < steps && InFlightCount > 0; s++)
+                float height = dt / steps;
+                for (int step = 0; step < steps && InFlightCount > 0; step++)
                 {
-                    for (int i = 0; i < LaunchedCount; i++)
+                    for (int launchedIndex = 0; launchedIndex < LaunchedCount; launchedIndex++)
                     {
-                        var st = _state[i];
-                        if (st == BallState.Flying) AdvanceFlying(i, h);
-                        else if (st == BallState.Returning) AdvanceReturning(i, h);
+                        var st = _state[launchedIndex];
+                        if (st == BallState.Flying)
+                        {
+                            AdvanceFlying(launchedIndex, height);
+                        }
+                        else if (st == BallState.Returning)
+                        {
+                            AdvanceReturning(launchedIndex, height);
+                        }
                     }
                 }
             }
@@ -131,49 +152,88 @@ namespace Balls99.Core
             Gather(dt);
         }
 
-        void AdvanceFlying(int i, float h)
+        void AdvanceFlying(int index, float height)
         {
-            float r = _rules.ballRadius;
-            float minX = -_rules.HalfWidth + r, maxX = _rules.HalfWidth - r, maxZ = _rules.TopZ - r;
-            Vector2 v = _vel[i];
-            Vector2 p = _pos[i] + v * h;
+            float radius = _rules.ballRadius;
+            float minX = -_rules.HalfWidth + radius, maxX = _rules.HalfWidth - radius, maxZ = _rules.TopZ - radius;
+            Vector2 vel = _vel[index];
+            Vector2 position = _pos[index] + vel * height;
             bool bounced = false;
 
-            if (p.x < minX) { p.x = 2f * minX - p.x; v.x = Mathf.Abs(v.x); bounced = true; }
-            else if (p.x > maxX) { p.x = 2f * maxX - p.x; v.x = -Mathf.Abs(v.x); bounced = true; }
-            if (p.y > maxZ) { p.y = 2f * maxZ - p.y; v.y = -Mathf.Abs(v.y); bounced = true; }
+            if (position.x < minX)
+            {
+                position.x = 2f * minX - position.x;
+                vel.x = Mathf.Abs(vel.x);
+                bounced = true;
+            }
+            else if (position.x > maxX)
+            {
+                position.x = 2f * maxX - position.x;
+                vel.x = -Mathf.Abs(vel.x);
+                bounced = true;
+            }
+            if (position.y > maxZ)
+            {
+                position.y = 2f * maxZ - position.y;
+                vel.y = -Mathf.Abs(vel.y);
+                bounced = true;
+            }
 
-            _rules.PointToCell(p, out int row, out int col);
-            float blockR = _rules.blockRadius + r, blockR2 = blockR * blockR;
-            float pickR = _rules.pickupRadius + r, pickR2 = pickR * pickR;
+            _rules.PointToCell(position, out int row, out int col);
+            float blockR = _rules.blockRadius + radius, blockR2 = blockR * blockR;
+            float pickR = _rules.pickupRadius + radius, pickR2 = pickR * pickR;
 
             for (int rr = row - 1; rr <= row + 1; rr++)
             {
-                if ((uint)rr >= (uint)_board.Rows) continue;
+                if ((uint)rr >= (uint)_board.Rows)
+                {
+                    continue;
+                }
+
                 for (int cc = col - 1; cc <= col + 1; cc++)
                 {
-                    if ((uint)cc >= (uint)_board.Columns) continue;
+                    if ((uint)cc >= (uint)_board.Columns)
+                    {
+                        continue;
+                    }
+
                     ref Cell cell = ref _board[rr, cc];
-                    if (cell.kind == CellKind.Empty) continue;
+                    if (cell.kind == CellKind.Empty)
+                    {
+                        continue;
+                    }
 
                     Vector2 center = _rules.CellCenter(rr, cc);
-                    Vector2 d = p - center;
-                    float d2 = d.sqrMagnitude;
+                    Vector2 offset = position - center;
+                    float d2 = offset.sqrMagnitude;
 
                     if (cell.kind == CellKind.Block)
                     {
-                        if (d2 >= blockR2) continue;
+                        if (d2 >= blockR2)
+                        {
+                            continue;
+                        }
+
                         float dist = Mathf.Sqrt(d2);
-                        Vector2 n = dist > 1e-5f ? d / dist : -v.normalized;
-                        p = center + n * blockR;
-                        float vn = Vector2.Dot(v, n);
-                        if (vn >= 0f) continue; // already separating, no new impact
-                        v -= 2f * vn * n;
+                        Vector2 normal = dist > 1e-5f ? offset / dist : -vel.normalized;
+                        position = center + normal * blockR;
+                        float vn = Vector2.Dot(vel, normal);
+                        if (vn >= 0f)
+                        {
+                            continue;
+                            // already separating, no new impact
+                        }
+
+                        vel -= 2f * vn * normal;
                         bounced = true;
                         int dealt = Mathf.Min(HitDamage, cell.hp);
                         int hp = cell.hp -= dealt;
-                        if (hp <= 0) cell = default;
-                        _listener?.OnBlockHit(rr, cc, Mathf.Max(hp, 0), dealt, center + n * _rules.blockRadius);
+                        if (hp <= 0)
+                        {
+                            cell = default;
+                        }
+
+                        _listener?.OnBlockHit(rr, cc, Mathf.Max(hp, 0), dealt, center + normal * _rules.blockRadius);
                     }
                     else if (d2 < pickR2)
                     {
@@ -184,46 +244,49 @@ namespace Balls99.Core
                 }
             }
 
-            if (bounced) v = EnforceMinVertical(v);
-
-            if (p.y <= _rules.LaunchZ && v.y < 0f)
+            if (bounced)
             {
-                p.y = _rules.LaunchZ;
-                p.x = _rules.ClampLaunchX(p.x);
-                _pos[i] = p;
-                Land(i);
+                vel = EnforceMinVertical(vel);
+            }
+
+            if (position.y <= _rules.LaunchZ && vel.y < 0f)
+            {
+                position.y = _rules.LaunchZ;
+                position.x = _rules.ClampLaunchX(position.x);
+                _pos[index] = position;
+                Land(index);
                 return;
             }
 
-            _pos[i] = p;
-            _vel[i] = v;
+            _pos[index] = position;
+            _vel[index] = vel;
         }
 
-        void AdvanceReturning(int i, float h)
+        void AdvanceReturning(int index, float height)
         {
-            Vector2 p = _pos[i] + _vel[i] * h;
-            if (p.y <= _rules.LaunchZ)
+            Vector2 position = _pos[index] + _vel[index] * height;
+            if (position.y <= _rules.LaunchZ)
             {
-                p.y = _rules.LaunchZ;
-                _pos[i] = p;
-                Land(i);
+                position.y = _rules.LaunchZ;
+                _pos[index] = position;
+                Land(index);
                 return;
             }
-            _pos[i] = p;
+            _pos[index] = position;
         }
 
-        void Land(int i)
+        void Land(int index)
         {
-            _state[i] = BallState.Landed;
-            _vel[i] = Vector2.zero;
+            _state[index] = BallState.Landed;
+            _vel[index] = Vector2.zero;
             InFlightCount--;
             bool first = !HasGatherX;
             if (first)
             {
                 HasGatherX = true;
-                GatherX = _rules.ClampLaunchX(_pos[i].x);
+                GatherX = _rules.ClampLaunchX(_pos[index].x);
             }
-            _listener?.OnBallLanded(i, first);
+            _listener?.OnBallLanded(index, first);
         }
 
         void Gather(float dt)
@@ -232,31 +295,42 @@ namespace Balls99.Core
             if (HasGatherX)
             {
                 float step = _rules.gatherSpeed * dt;
-                for (int i = 0; i < Count; i++)
+                for (int index = 0; index < Count; index++)
                 {
-                    if (_state[i] != BallState.Landed) continue;
-                    float x = _pos[i].x;
-                    if (x == GatherX) continue;
-                    x = Mathf.MoveTowards(x, GatherX, step);
-                    _pos[i].x = x;
-                    if (x != GatherX) done = false;
+                    if (_state[index] != BallState.Landed)
+                    {
+                        continue;
+                    }
+
+                    float xPosition = _pos[index].x;
+                    if (xPosition == GatherX)
+                    {
+                        continue;
+                    }
+
+                    xPosition = Mathf.MoveTowards(xPosition, GatherX, step);
+                    _pos[index].x = xPosition;
+                    if (xPosition != GatherX)
+                    {
+                        done = false;
+                    }
                 }
             }
             IsTurnComplete = done;
         }
 
-        Vector2 EnforceMinVertical(Vector2 v)
+        Vector2 EnforceMinVertical(Vector2 velocity)
         {
             float speed = _rules.ballSpeed;
             float minVz = speed * _rules.minVerticalRatio;
-            if (Mathf.Abs(v.y) < minVz)
+            if (Mathf.Abs(velocity.y) < minVz)
             {
-                float sy = v.y > 0f ? 1f : -1f; // a dead-flat ball is nudged downwards so it returns
-                float sx = v.x >= 0f ? 1f : -1f;
-                v = new Vector2(sx * Mathf.Sqrt(speed * speed - minVz * minVz), sy * minVz);
-                return v;
+                float sy = velocity.y > 0f ? 1f : -1f; // a dead-flat ball is nudged downwards so it returns
+                float sx = velocity.x >= 0f ? 1f : -1f;
+                velocity = new Vector2(sx * Mathf.Sqrt(speed * speed - minVz * minVz), sy * minVz);
+                return velocity;
             }
-            return v.normalized * speed; // kill float drift
+            return velocity.normalized * speed; // kill float drift
         }
 
         /// <summary>
@@ -265,43 +339,80 @@ namespace Balls99.Core
         /// </summary>
         public float CastBall(Vector2 origin, Vector2 dir, float maxDist, out Vector2 normal)
         {
-            float r = _rules.ballRadius;
-            float minX = -_rules.HalfWidth + r, maxX = _rules.HalfWidth - r, maxZ = _rules.TopZ - r;
+            float radius = _rules.ballRadius;
+            float minX = -_rules.HalfWidth + radius, maxX = _rules.HalfWidth - radius, maxZ = _rules.TopZ - radius;
             float best = maxDist;
             normal = Vector2.zero;
 
-            if (dir.x < -1e-6f) TryPlane((minX - origin.x) / dir.x, Vector2.right, ref best, ref normal);
-            else if (dir.x > 1e-6f) TryPlane((maxX - origin.x) / dir.x, Vector2.left, ref best, ref normal);
-            if (dir.y > 1e-6f) TryPlane((maxZ - origin.y) / dir.y, Vector2.down, ref best, ref normal);
-
-            float R = _rules.blockRadius + r, R2 = R * R;
-            for (int row = 0; row < _board.Rows; row++)
-            for (int col = 0; col < _board.Columns; col++)
+            if (dir.x < -1e-6f)
             {
-                if (_board[row, col].kind != CellKind.Block) continue;
-                Vector2 c = _rules.CellCenter(row, col);
-                Vector2 m = origin - c;
-                float b = Vector2.Dot(m, dir);
-                float k = m.sqrMagnitude - R2;
-                if (k > 0f && b > 0f) continue;
-                float disc = b * b - k;
-                if (disc < 0f) continue;
-                float t = Mathf.Max(0f, -b - Mathf.Sqrt(disc));
-                if (t >= best) continue;
-                best = t;
-                normal = (origin + dir * t - c).normalized;
+                TryPlane((minX - origin.x) / dir.x, Vector2.right, ref best, ref normal);
             }
+            else if (dir.x > 1e-6f)
+            {
+                TryPlane((maxX - origin.x) / dir.x, Vector2.left, ref best, ref normal);
+            }
+
+            if (dir.y > 1e-6f)
+            {
+                TryPlane((maxZ - origin.y) / dir.y, Vector2.down, ref best, ref normal);
+            }
+
+            float hitRadius = _rules.blockRadius + radius, R2 = hitRadius * hitRadius;
+            for (int row = 0; row < _board.Rows; row++)
+            {
+                for (int col = 0; col < _board.Columns; col++)
+                {
+                    if (_board[row, col].kind != CellKind.Block)
+                    {
+                        continue;
+                    }
+
+                    Vector2 cellCenter = _rules.CellCenter(row, col);
+                    Vector2 fromCenter = origin - cellCenter;
+                    float projection = Vector2.Dot(fromCenter, dir);
+                    float distanceTerm = fromCenter.sqrMagnitude - R2;
+                    if (distanceTerm > 0f && projection > 0f)
+                    {
+                        continue;
+                    }
+
+                    float disc = projection * projection - distanceTerm;
+                    if (disc < 0f)
+                    {
+                        continue;
+                    }
+
+                    float hitDistance = Mathf.Max(0f, -projection - Mathf.Sqrt(disc));
+                    if (hitDistance >= best)
+                    {
+                        continue;
+                    }
+
+                    best = hitDistance;
+                    normal = (origin + dir * hitDistance - cellCenter).normalized;
+                }
+            }
+
             return best;
         }
 
-        static void TryPlane(float t, Vector2 n, ref float best, ref Vector2 normal)
+        static void TryPlane(float distance, Vector2 planeNormal, ref float best, ref Vector2 normal)
         {
-            if (t >= 0f && t < best) { best = t; normal = n; }
+            if (distance >= 0f && distance < best)
+            {
+                best = distance;
+                normal = planeNormal;
+            }
         }
 
         void EnsureCapacity(int count)
         {
-            if (count <= _pos.Length) return;
+            if (count <= _pos.Length)
+            {
+                return;
+            }
+
             int size = Mathf.NextPowerOfTwo(count);
             Array.Resize(ref _pos, size);
             Array.Resize(ref _vel, size);

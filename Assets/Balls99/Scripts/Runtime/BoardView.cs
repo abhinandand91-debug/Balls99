@@ -56,6 +56,115 @@ namespace Balls99.Runtime
         /// <summary>1 on the beat, decaying to 0; pucks bump and their light pools swell with the music.</summary>
         public float BeatPulse { get; set; }
 
+        //--------- Unity Methods ------
+        void Update()
+        {
+            if (_pulse > 0f || _danger != _dangerTarget)
+            {
+                _pulse = Mathf.MoveTowards(_pulse, 0f, Time.deltaTime * 2.5f);
+                _danger = Mathf.MoveTowards(_danger, _dangerTarget, Time.deltaTime * 2f);
+                Shader.SetGlobalFloat(PulseId, _pulse);
+                Shader.SetGlobalFloat(DangerId, _danger);
+            }
+            if (_shiftTime < 0f)
+            {
+                return;
+            }
+
+            _shiftTime += Time.deltaTime;
+            float shiftProgress = Mathf.Clamp01(_shiftTime / _shiftDuration);
+            float eased = 1f - (1f - shiftProgress) * (1f - shiftProgress) * (1f - shiftProgress); // ease out cubic
+            content.localPosition = new Vector3(0f, 0f, Mathf.LerpUnclamped(_shiftFrom, _shiftTo, eased));
+            if (shiftProgress >= 1f)
+            {
+                _shiftTime = -1f;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (_model == null)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            for (int bodyIndex = 0; bodyIndex < _bodies.Length; bodyIndex++)
+            {
+                _bodies[bodyIndex].Clear();
+                _glows[bodyIndex].Clear();
+            }
+            _flashing.Clear();
+
+            Vector3 offset = content.position;
+            float blockDiameter = _rules.blockRadius * 2f;
+            float half = puckHeight * 0.5f;
+            var flat = Quaternion.Euler(90f, 0f, 0f);
+            float beat = BeatPulse;
+            float bump = 1f + 0.06f * beat;
+            var glowScale = new Vector3(blockDiameter * 2.3f, blockDiameter * 2.3f, 1f) * (1f + 0.25f * beat);
+            int cols = _model.Columns;
+
+            for (int viewIndex = 0; viewIndex < _views.Length; viewIndex++)
+            {
+                ref Cell cell = ref _model[viewIndex / cols, viewIndex % cols];
+                if (cell.kind != CellKind.Block)
+                {
+                    continue;
+                }
+
+                Vector3 cellPosition = CellWorld(viewIndex / cols, viewIndex % cols) + offset;
+                float cellScale = bump;
+                if (_punch[viewIndex] > 0f)
+                {
+                    _punch[viewIndex] -= dt;
+                    float punchProgress = Mathf.Clamp01(_punch[viewIndex] / PunchDuration);
+                    cellScale = bump * (1f - 0.14f * Mathf.Sin(punchProgress * Mathf.PI));
+                }
+                bool flashing = _flash[viewIndex] > 0f;
+                if (flashing)
+                {
+                    _flash[viewIndex] -= dt;
+                }
+
+                float height = half * (2f - cellScale);
+                var matrix = Matrix4x4.TRS(new Vector3(cellPosition.x, height, cellPosition.z), Quaternion.identity, new Vector3(blockDiameter * cellScale, height, blockDiameter * cellScale));
+                int tier = _config.TierOf(cell.hp);
+                if (flashing)
+                {
+                    _flashing.Add(matrix);
+                }
+                else
+                {
+                    _bodies[tier].Add(matrix);
+                }
+
+                _glows[tier].Add(Matrix4x4.TRS(new Vector3(cellPosition.x, 0.004f, cellPosition.z), flat, glowScale));
+            }
+
+            for (int bodyIndex = 0; bodyIndex < _bodies.Length; bodyIndex++)
+            {
+                _glows[bodyIndex].Draw();
+                _bodies[bodyIndex].Draw();
+            }
+            _flashing.Draw();
+        }
+
+        void OnDestroy()
+        {
+            if (_tiers == null)
+            {
+                return;
+            }
+
+            foreach (var tier in _tiers)
+            {
+                Destroy(tier.body);
+                Destroy(tier.glow);
+            }
+        }
+
+        //--------- Unity Methods ------
         public void Init(GameConfig config, BoardModel model)
         {
             _config = config;
@@ -72,16 +181,16 @@ namespace Balls99.Runtime
             _tiers = new TierLook[tiers];
             _bodies = new InstancedBatch[tiers];
             _glows = new InstancedBatch[tiers];
-            for (int i = 0; i < tiers; i++)
+            for (int tierIndex = 0; tierIndex < tiers; tierIndex++)
             {
-                var c = config.blockPalette[i];
-                var body = new Material(blockMaterial) { name = "Block Tier " + i };
-                body.SetColor(colorId, c);
-                var glow = new Material(blockGlowMaterial) { name = "Block Glow " + i };
-                glow.SetColor(colorId, new Color(c.r, c.g, c.b, blockGlowMaterial.GetColor(colorId).a));
-                _tiers[i] = new TierLook { body = body, glow = glow, color = c };
-                _bodies[i] = new InstancedBatch(puckMesh, body, 32);
-                _glows[i] = new InstancedBatch(_quad, glow, 32);
+                var paletteColor = config.blockPalette[tierIndex];
+                var body = new Material(blockMaterial) { name = "Block Tier " + tierIndex };
+                body.SetColor(colorId, paletteColor);
+                var glow = new Material(blockGlowMaterial) { name = "Block Glow " + tierIndex };
+                glow.SetColor(colorId, new Color(paletteColor.r, paletteColor.g, paletteColor.b, blockGlowMaterial.GetColor(colorId).a));
+                _tiers[tierIndex] = new TierLook { body = body, glow = glow, color = paletteColor };
+                _bodies[tierIndex] = new InstancedBatch(puckMesh, body, 32);
+                _glows[tierIndex] = new InstancedBatch(_quad, glow, 32);
             }
             _flashing = new InstancedBatch(puckMesh, flashMaterial, 16);
             Shader.SetGlobalFloat(PulseId, 0f);
@@ -91,7 +200,7 @@ namespace Balls99.Runtime
         /// <summary>Red warning glow while blocks sit in the last row.</summary>
         public void SetDanger(bool danger) => _dangerTarget = danger ? 1f : 0f;
 
-        public static Vector3 ToWorld(Vector2 p, float y = 0f) => new Vector3(p.x, y, p.y);
+        public static Vector3 ToWorld(Vector2 point, float yPosition = 0f) => new Vector3(point.x, yPosition, point.y);
 
         public Vector3 CellWorld(int row, int col) => ToWorld(_rules.CellCenter(row, col));
 
@@ -102,35 +211,48 @@ namespace Balls99.Runtime
         /// <summary>Drops every view and recreates them from the model at rest.</summary>
         public void Rebuild()
         {
-            for (int i = 0; i < _views.Length; i++) Release(i);
+            for (int viewIndex = 0; viewIndex < _views.Length; viewIndex++)
+            {
+                Release(viewIndex);
+            }
+
             System.Array.Clear(_punch, 0, _punch.Length);
             System.Array.Clear(_flash, 0, _flash.Length);
-            for (int r = 0; r < _model.Rows; r++)
-            for (int c = 0; c < _model.Columns; c++)
-                Spawn(r, c);
+            for (int row = 0; row < _model.Rows; row++)
+            {
+                for (int column = 0; column < _model.Columns; column++)
+                {
+                    Spawn(row, column);
+                }
+            }
+
             _shiftTime = -1f;
             content.localPosition = Vector3.zero;
         }
 
         public void Clear()
         {
-            for (int i = 0; i < _views.Length; i++) Release(i);
+            for (int viewIndex = 0; viewIndex < _views.Length; viewIndex++)
+            {
+                Release(viewIndex);
+            }
+
             _shiftTime = -1f;
             content.localPosition = Vector3.zero;
         }
 
         public void OnBlockHit(int row, int col, int hpLeft)
         {
-            int i = row * _model.Columns + col;
+            int index = row * _model.Columns + col;
             if (hpLeft <= 0)
             {
-                Release(i);
-                _punch[i] = _flash[i] = 0f;
+                Release(index);
+                _punch[index] = _flash[index] = 0f;
                 return;
             }
-            _punch[i] = PunchDuration;
-            _flash[i] = FlashDuration;
-            if (_views[i] is BlockView label)
+            _punch[index] = PunchDuration;
+            _flash[index] = FlashDuration;
+            if (_views[index] is BlockView label)
             {
                 label.SetHp(hpLeft);
                 label.Punch();
@@ -144,16 +266,29 @@ namespace Balls99.Runtime
         {
             int cols = _model.Columns;
             int lastRow = (_model.Rows - 1) * cols;
-            for (int i = lastRow; i < lastRow + cols; i++) Release(i);
+            for (int index = lastRow; index < lastRow + cols; index++)
+            {
+                Release(index);
+            }
+
             System.Array.Copy(_views, 0, _views, cols, lastRow);
             System.Array.Copy(_punch, 0, _punch, cols, lastRow);
             System.Array.Copy(_flash, 0, _flash, cols, lastRow);
             System.Array.Clear(_views, 0, cols);
             System.Array.Clear(_punch, 0, cols);
             System.Array.Clear(_flash, 0, cols);
-            for (int i = cols; i < _views.Length; i++)
-                if (_views[i] != null) _views[i].transform.localPosition = CellWorld(i / cols, i % cols);
-            for (int c = 0; c < cols; c++) Spawn(0, c);
+            for (int viewIndex = cols; viewIndex < _views.Length; viewIndex++)
+            {
+                if (_views[viewIndex] != null)
+                {
+                    _views[viewIndex].transform.localPosition = CellWorld(viewIndex / cols, viewIndex % cols);
+                }
+            }
+
+            for (int column = 0; column < cols; column++)
+            {
+                Spawn(0, column);
+            }
 
             // views now sit at their new cells; start the shared content transform one row up and slide down
             StartSlide(_rules.cellSize, 0f);
@@ -172,78 +307,26 @@ namespace Balls99.Runtime
             content.localPosition = new Vector3(0f, 0f, fromZ);
         }
 
-        void Update()
-        {
-            if (_pulse > 0f || _danger != _dangerTarget)
-            {
-                _pulse = Mathf.MoveTowards(_pulse, 0f, Time.deltaTime * 2.5f);
-                _danger = Mathf.MoveTowards(_danger, _dangerTarget, Time.deltaTime * 2f);
-                Shader.SetGlobalFloat(PulseId, _pulse);
-                Shader.SetGlobalFloat(DangerId, _danger);
-            }
-            if (_shiftTime < 0f) return;
-            _shiftTime += Time.deltaTime;
-            float t = Mathf.Clamp01(_shiftTime / _shiftDuration);
-            float e = 1f - (1f - t) * (1f - t) * (1f - t); // ease out cubic
-            content.localPosition = new Vector3(0f, 0f, Mathf.LerpUnclamped(_shiftFrom, _shiftTo, e));
-            if (t >= 1f) _shiftTime = -1f;
-        }
-
-        void LateUpdate()
-        {
-            if (_model == null) return;
-            float dt = Time.deltaTime;
-            for (int i = 0; i < _bodies.Length; i++) { _bodies[i].Clear(); _glows[i].Clear(); }
-            _flashing.Clear();
-
-            Vector3 offset = content.position;
-            float d = _rules.blockRadius * 2f;
-            float half = puckHeight * 0.5f;
-            var flat = Quaternion.Euler(90f, 0f, 0f);
-            float beat = BeatPulse;
-            float bump = 1f + 0.06f * beat;
-            var glowScale = new Vector3(d * 2.3f, d * 2.3f, 1f) * (1f + 0.25f * beat);
-            int cols = _model.Columns;
-
-            for (int i = 0; i < _views.Length; i++)
-            {
-                ref Cell cell = ref _model[i / cols, i % cols];
-                if (cell.kind != CellKind.Block) continue;
-
-                Vector3 p = CellWorld(i / cols, i % cols) + offset;
-                float s = bump;
-                if (_punch[i] > 0f)
-                {
-                    _punch[i] -= dt;
-                    float k = Mathf.Clamp01(_punch[i] / PunchDuration);
-                    s = bump * (1f - 0.14f * Mathf.Sin(k * Mathf.PI));
-                }
-                bool flashing = _flash[i] > 0f;
-                if (flashing) _flash[i] -= dt;
-
-                float h = half * (2f - s);
-                var m = Matrix4x4.TRS(new Vector3(p.x, h, p.z), Quaternion.identity, new Vector3(d * s, h, d * s));
-                int tier = _config.TierOf(cell.hp);
-                if (flashing) _flashing.Add(m);
-                else _bodies[tier].Add(m);
-                _glows[tier].Add(Matrix4x4.TRS(new Vector3(p.x, 0.004f, p.z), flat, glowScale));
-            }
-
-            for (int i = 0; i < _bodies.Length; i++) { _glows[i].Draw(); _bodies[i].Draw(); }
-            _flashing.Draw();
-        }
-
         void Spawn(int row, int col)
         {
             ref Cell cell = ref _model[row, col];
-            if (cell.kind == CellKind.Empty) return;
+            if (cell.kind == CellKind.Empty)
+            {
+                return;
+            }
 
             CellView view;
             switch (cell.kind)
             {
-                case CellKind.Block: view = Take(_labelPool, labelPrefab); break;
-                case CellKind.BallPickup: view = Take(_ballPool, ballPickupPrefab); break;
-                default: view = Take(_starPool, starPickupPrefab); break;
+                case CellKind.Block:
+                    view = Take(_labelPool, labelPrefab);
+                    break;
+                case CellKind.BallPickup:
+                    view = Take(_ballPool, ballPickupPrefab);
+                    break;
+                default:
+                    view = Take(_starPool, starPickupPrefab);
+                    break;
             }
             view.transform.localPosition = CellWorld(row, col);
             view.Bind(cell, cell.kind == CellKind.Block ? Tier(cell.hp) : null);
@@ -257,21 +340,25 @@ namespace Balls99.Runtime
         void Release(int index)
         {
             var view = _views[index];
-            if (view == null) return;
+            if (view == null)
+            {
+                return;
+            }
+
             _views[index] = null;
             view.gameObject.SetActive(false);
             switch (view)
             {
-                case BlockView b: _labelPool.Push(b); break;
-                case PickupView p when p.Kind == CellKind.BallPickup: _ballPool.Push(p); break;
-                case PickupView p: _starPool.Push(p); break;
+                case BlockView blockView:
+                    _labelPool.Push(blockView);
+                    break;
+                case PickupView pickupView when pickupView.Kind == CellKind.BallPickup:
+                    _ballPool.Push(pickupView);
+                    break;
+                case PickupView pickupView:
+                    _starPool.Push(pickupView);
+                    break;
             }
-        }
-
-        void OnDestroy()
-        {
-            if (_tiers == null) return;
-            foreach (var t in _tiers) { Destroy(t.body); Destroy(t.glow); }
         }
     }
 }

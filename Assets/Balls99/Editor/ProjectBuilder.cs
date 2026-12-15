@@ -70,7 +70,11 @@ namespace Balls99.EditorTools
             SpriteFactory.BuildAll();
             AtlasBuilder.Build();
             // TMP settings only load after a domain reload, so a fresh import defers the font to BuildScene
-            if (!tmpJustImported) BuildFont();
+            if (!tmpJustImported)
+            {
+                BuildFont();
+            }
+
             ApplyProjectSettings();
             AssetDatabase.SaveAssets();
             Debug.Log("Balls99: assets created");
@@ -78,7 +82,11 @@ namespace Balls99.EditorTools
 
         static bool ImportTmpEssentials()
         {
-            if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset")) return false;
+            if (File.Exists("Assets/TextMesh Pro/Resources/TMP Settings.asset"))
+            {
+                return false;
+            }
+
             var info = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.ugui");
             string package = Path.Combine(info.resolvedPath, "Package Resources", "TMP Essential Resources.unitypackage");
             AssetDatabase.ImportPackage(package, false);
@@ -103,7 +111,11 @@ namespace Balls99.EditorTools
                     AssetDatabase.AddObjectToAsset(tex, fa);
                 }
                 fa.TryAddCharacters(FontChars, out string missing);
-                if (!string.IsNullOrEmpty(missing)) Debug.Log($"Balls99: font has no glyph for \"{missing}\" (fallback used)");
+                if (!string.IsNullOrEmpty(missing))
+                {
+                    Debug.Log($"Balls99: font has no glyph for \"{missing}\" (fallback used)");
+                }
+
                 EditorUtility.SetDirty(fa);
             }
             AssetDatabase.SaveAssets();
@@ -191,13 +203,31 @@ namespace Balls99.EditorTools
 
         static void SetIfExists(SerializedObject so, string name, object value)
         {
-            var p = so.FindProperty(name);
-            if (p == null) return;
+            var serializedProperty = so.FindProperty(name);
+            if (serializedProperty == null)
+            {
+                return;
+            }
+
             switch (value)
             {
-                case bool b: p.boolValue = b; break;
-                case int i: if (p.propertyType == SerializedPropertyType.Enum) p.enumValueIndex = i; else p.intValue = i; break;
-                case float f: p.floatValue = f; break;
+                case bool flagValue:
+                    serializedProperty.boolValue = flagValue;
+                    break;
+                case int index:
+                    if (serializedProperty.propertyType == SerializedPropertyType.Enum)
+                    {
+                        serializedProperty.enumValueIndex = index;
+                    }
+                    else
+                    {
+                        serializedProperty.intValue = index;
+                    }
+
+                    break;
+                case float numberValue:
+                    serializedProperty.floatValue = numberValue;
+                    break;
             }
         }
 
@@ -209,7 +239,11 @@ namespace Balls99.EditorTools
 
         static void LoadFonts()
         {
-            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath) == null || AssetDatabase.LoadAssetAtPath<Material>(FontGlowCyanPath) == null) BuildFont();
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath) == null || AssetDatabase.LoadAssetAtPath<Material>(FontGlowCyanPath) == null)
+            {
+                BuildFont();
+            }
+
             _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
             _fontShadow = AssetDatabase.LoadAssetAtPath<Material>(FontShadowPath);
             _glowCyan = AssetDatabase.LoadAssetAtPath<Material>(FontGlowCyanPath);
@@ -221,7 +255,11 @@ namespace Balls99.EditorTools
         public static void BuildScene()
         {
             LoadFonts();
-            if (_font == null) { Debug.LogError("Balls99: run CreateAssets first (font missing)"); return; }
+            if (_font == null)
+            {
+                Debug.LogError("Balls99: run CreateAssets first (font missing)");
+                return;
+            }
             ApplyProjectSettings();
 
             // new scene first: opening a scene unloads unreferenced assets, which would null the prefab handles below
@@ -259,19 +297,62 @@ namespace Balls99.EditorTools
             Directory.CreateDirectory(Materials);
             var neonBlock = Shader.Find("Balls99/NeonBlock");
             var unlit = Shader.Find("Balls99/Unlit");
-            var m = new Mats();
+            var mats = new Mats();
 
-            m.block = Mat("Block", neonBlock, mat => { mat.SetColor("_Color", Pink); mat.SetFloat("_CapDark", 0.1f); mat.SetFloat("_Intensity", 1f); });
-            m.flash = Mat("BlockFlash", neonBlock, mat => { mat.SetColor("_Color", Color.white); mat.SetFloat("_CapDark", 0.8f); mat.SetFloat("_Intensity", 1.3f); });
-            m.blockGlow = Mat("BlockGlow", unlit, mat => { Additive(mat); mat.mainTexture = Tex("glow"); mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.5f)); });
-            m.ball = Mat("Ball", Shader.Find("Balls99/NeonBall"), mat => mat.SetColor("_Color", Color.white));
-            m.ballGlow = Mat("BallGlow", unlit, mat => { Additive(mat); mat.mainTexture = Tex("glow"); mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.45f)); });
-            m.trail = Mat("BallTrail", unlit, mat => { Additive(mat); mat.mainTexture = Tex("streak"); mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.7f)); });
-            m.rail = Mat("Rail", unlit, mat => { Opaque(mat); mat.SetColor("_Color", Cyan); });
-            m.railTop = Mat("RailTop", unlit, mat => { Opaque(mat); mat.SetColor("_Color", Pink); });
-            m.railGlow = Mat("RailGlow", unlit, mat => { Additive(mat); mat.mainTexture = Tex("glowline"); mat.SetColor("_Color", new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f)); });
-            m.railGlowPink = Mat("RailGlowPink", unlit, mat => { Additive(mat); mat.mainTexture = Tex("glowline"); mat.SetColor("_Color", new Color(Pink.r, Pink.g, Pink.b, 0.5f)); });
-            m.board = Mat("Board", Shader.Find("Balls99/Board"), mat =>
+            mats.block = Mat("Block", neonBlock, mat =>
+            {
+                mat.SetColor("_Color", Pink);
+                mat.SetFloat("_CapDark", 0.1f);
+                mat.SetFloat("_Intensity", 1f);
+            });
+            mats.flash = Mat("BlockFlash", neonBlock, mat =>
+            {
+                mat.SetColor("_Color", Color.white);
+                mat.SetFloat("_CapDark", 0.8f);
+                mat.SetFloat("_Intensity", 1.3f);
+            });
+            mats.blockGlow = Mat("BlockGlow", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("glow");
+                mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.5f));
+            });
+            mats.ball = Mat("Ball", Shader.Find("Balls99/NeonBall"), mat => mat.SetColor("_Color", Color.white));
+            mats.ballGlow = Mat("BallGlow", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("glow");
+                mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.45f));
+            });
+            mats.trail = Mat("BallTrail", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("streak");
+                mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.7f));
+            });
+            mats.rail = Mat("Rail", unlit, mat =>
+            {
+                Opaque(mat);
+                mat.SetColor("_Color", Cyan);
+            });
+            mats.railTop = Mat("RailTop", unlit, mat =>
+            {
+                Opaque(mat);
+                mat.SetColor("_Color", Pink);
+            });
+            mats.railGlow = Mat("RailGlow", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("glowline");
+                mat.SetColor("_Color", new Color(Cyan.r, Cyan.g, Cyan.b, 0.45f));
+            });
+            mats.railGlowPink = Mat("RailGlowPink", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("glowline");
+                mat.SetColor("_Color", new Color(Pink.r, Pink.g, Pink.b, 0.5f));
+            });
+            mats.board = Mat("Board", Shader.Find("Balls99/Board"), mat =>
             {
                 var rules = new Balls99.Core.BoardRules();
                 mat.SetVector("_GridOrigin", new Vector4(-rules.HalfWidth, rules.launchGap, 0f, 0f));
@@ -279,24 +360,66 @@ namespace Balls99.EditorTools
                 mat.SetFloat("_GridMinZ", rules.launchGap - 0.02f);
                 mat.SetFloat("_DangerZ", rules.launchGap + rules.cellSize);
             });
-            m.background = Mat("Background", Shader.Find("Balls99/Background"), mat =>
+            mats.background = Mat("Background", Shader.Find("Balls99/Background"), mat =>
             {
                 mat.SetColor("_SunTop", new Color(1f, 0.62f, 0.12f));
                 mat.SetColor("_SunBottom", new Color(0.95f, 0.08f, 0.5f));
                 mat.SetFloat("_SunRadius", 0.1f);
             });
-            m.aimDot = Mat("AimDot", unlit, mat => { Additive(mat); mat.SetColor("_Color", new Color(0.55f, 1f, 1f, 1f)); });
-            m.line = Mat("LaunchLine", unlit, mat => { Opaque(mat); mat.SetColor("_Color", Pink); });
-            m.lineGlow = m.railGlowPink;
-            m.ring = Mat("PickupRing", unlit, mat => { Additive(mat); mat.mainTexture = Tex("ring_soft"); mat.SetColor("_Color", new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f)); });
-            m.star = Mat("StarPickup", unlit, mat => { Additive(mat); mat.mainTexture = Tex("star"); mat.SetColor("_Color", Yellow); });
-            m.spark = Mat("Spark", unlit, mat => { Additive(mat); mat.mainTexture = Tex("spark"); mat.SetColor("_Color", Color.white); });
-            m.shard = Mat("Shard", unlit, mat => { Opaque(mat); mat.SetColor("_Color", Color.white); });
-            m.beatRing = Mat("BeatRing", unlit, mat => { Additive(mat); mat.mainTexture = Tex("ring_soft"); mat.SetColor("_Color", new Color(1f, 0.85f, 0.35f, 0.85f)); });
-            m.shockwave = Mat("Shockwave", unlit, mat => { Additive(mat); mat.mainTexture = Tex("ring_soft"); mat.SetColor("_Color", Color.white); });
-            m.bgParticle = Mat("BackgroundParticle", unlit, mat => { Additive(mat); mat.mainTexture = Tex("spark"); mat.SetColor("_Color", new Color(1f, 0.7f, 1f, 0.6f)); });
+            mats.aimDot = Mat("AimDot", unlit, mat =>
+            {
+                Additive(mat);
+                mat.SetColor("_Color", new Color(0.55f, 1f, 1f, 1f));
+            });
+            mats.line = Mat("LaunchLine", unlit, mat =>
+            {
+                Opaque(mat);
+                mat.SetColor("_Color", Pink);
+            });
+            mats.lineGlow = mats.railGlowPink;
+            mats.ring = Mat("PickupRing", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("ring_soft");
+                mat.SetColor("_Color", new Color(Cyan.r, Cyan.g, Cyan.b, 0.9f));
+            });
+            mats.star = Mat("StarPickup", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("star");
+                mat.SetColor("_Color", Yellow);
+            });
+            mats.spark = Mat("Spark", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("spark");
+                mat.SetColor("_Color", Color.white);
+            });
+            mats.shard = Mat("Shard", unlit, mat =>
+            {
+                Opaque(mat);
+                mat.SetColor("_Color", Color.white);
+            });
+            mats.beatRing = Mat("BeatRing", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("ring_soft");
+                mat.SetColor("_Color", new Color(1f, 0.85f, 0.35f, 0.85f));
+            });
+            mats.shockwave = Mat("Shockwave", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("ring_soft");
+                mat.SetColor("_Color", Color.white);
+            });
+            mats.bgParticle = Mat("BackgroundParticle", unlit, mat =>
+            {
+                Additive(mat);
+                mat.mainTexture = Tex("spark");
+                mat.SetColor("_Color", new Color(1f, 0.7f, 1f, 0.6f));
+            });
             AssetDatabase.SaveAssets();
-            return m;
+            return mats;
         }
 
         static void Additive(Material mat)
@@ -341,7 +464,7 @@ namespace Balls99.EditorTools
             return mat;
         }
 
-        static GameConfig BuildConfig(Mats m)
+        static GameConfig BuildConfig(Mats materials)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
             var cfg = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
@@ -352,11 +475,11 @@ namespace Balls99.EditorTools
             }
             cfg.ballMesh = BuiltinMesh(PrimitiveType.Sphere);
             cfg.quadMesh = BuiltinMesh(PrimitiveType.Quad);
-            cfg.ballMaterial = m.ball;
-            cfg.shadowMaterial = m.ballGlow;
-            cfg.aimDotMaterial = m.aimDot;
-            cfg.trailMaterial = m.trail;
-            cfg.beatRingMaterial = m.beatRing;
+            cfg.ballMaterial = materials.ball;
+            cfg.shadowMaterial = materials.ballGlow;
+            cfg.aimDotMaterial = materials.aimDot;
+            cfg.trailMaterial = materials.trail;
+            cfg.beatRingMaterial = materials.beatRing;
             cfg.blockPalette = new[]
             {
                 new Color(1f, 0.2f, 0.45f), new Color(1f, 0.5f, 0.12f), new Color(1f, 0.9f, 0.15f), new Color(0.45f, 1f, 0.25f),
@@ -381,7 +504,7 @@ namespace Balls99.EditorTools
             return cfg;
         }
 
-        static BallSkin Skin(string id, Color c, int price) => new BallSkin { id = id, color = c, price = price };
+        static BallSkin Skin(string id, Color skinColor, int price) => new BallSkin { id = id, color = skinColor, price = price };
 
         static Mesh BuiltinMesh(PrimitiveType type)
         {
@@ -399,7 +522,11 @@ namespace Balls99.EditorTools
         static Sprite LogoSprite()
         {
             var importer = AssetImporter.GetAtPath(LogoPath) as TextureImporter;
-            if (importer == null) return null;
+            if (importer == null)
+            {
+                return null;
+            }
+
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.alphaIsTransparency = true;
@@ -424,16 +551,40 @@ namespace Balls99.EditorTools
         static void Wire(Object target, string field, object value)
         {
             var so = new SerializedObject(target);
-            var p = so.FindProperty(field);
-            if (p == null) { Debug.LogError($"Balls99: {target.GetType().Name}.{field} not found"); return; }
+            var serializedProperty = so.FindProperty(field);
+            if (serializedProperty == null)
+            {
+                Debug.LogError($"Balls99: {target.GetType().Name}.{field} not found");
+                return;
+            }
             switch (value)
             {
-                case Object o: p.objectReferenceValue = o; break;
-                case null: p.objectReferenceValue = null; break;
-                case float f: p.floatValue = f; break;
-                case int i: if (p.propertyType == SerializedPropertyType.Enum) p.enumValueIndex = i; else p.intValue = i; break;
-                case bool b: p.boolValue = b; break;
-                case Color c: p.colorValue = c; break;
+                case Object objectValue:
+                    serializedProperty.objectReferenceValue = objectValue;
+                    break;
+                case null:
+                    serializedProperty.objectReferenceValue = null;
+                    break;
+                case float numberValue:
+                    serializedProperty.floatValue = numberValue;
+                    break;
+                case int index:
+                    if (serializedProperty.propertyType == SerializedPropertyType.Enum)
+                    {
+                        serializedProperty.enumValueIndex = index;
+                    }
+                    else
+                    {
+                        serializedProperty.intValue = index;
+                    }
+
+                    break;
+                case bool flagValue:
+                    serializedProperty.boolValue = flagValue;
+                    break;
+                case Color color:
+                    serializedProperty.colorValue = color;
+                    break;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -444,12 +595,12 @@ namespace Balls99.EditorTools
             go.name = name;
             Object.DestroyImmediate(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            var meshRenderer = go.GetComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = mat;
+            meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+            meshRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            meshRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return go;
         }
 
@@ -459,19 +610,19 @@ namespace Balls99.EditorTools
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localEulerAngles = euler;
-            var t = go.GetComponent<TextMeshPro>();
-            t.font = _font;
-            t.fontSharedMaterial = _fontShadow;
-            t.text = text;
-            t.fontSize = size;
-            t.alignment = align;
-            t.color = Color.white;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.rectTransform.sizeDelta = new Vector2(2f, 1f);
-            var r = go.GetComponent<MeshRenderer>();
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            return t;
+            var textMeshPro = go.GetComponent<TextMeshPro>();
+            textMeshPro.font = _font;
+            textMeshPro.fontSharedMaterial = _fontShadow;
+            textMeshPro.text = text;
+            textMeshPro.fontSize = size;
+            textMeshPro.alignment = align;
+            textMeshPro.color = Color.white;
+            textMeshPro.textWrappingMode = TextWrappingModes.NoWrap;
+            textMeshPro.rectTransform.sizeDelta = new Vector2(2f, 1f);
+            var meshRenderer = go.GetComponent<MeshRenderer>();
+            meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+            return textMeshPro;
         }
     }
 }

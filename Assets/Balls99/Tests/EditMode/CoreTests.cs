@@ -9,9 +9,23 @@ namespace Balls99.Tests
         sealed class Recorder : ISimulationListener
         {
             public int hits, destroyed, pickups, landed, firstLanded;
-            public void OnBlockHit(int row, int col, int hpLeft, int damage, Vector2 contact) { hits++; if (hpLeft == 0) destroyed++; }
+            public void OnBlockHit(int row, int col, int hpLeft, int damage, Vector2 contact)
+            {
+                hits++;
+                if (hpLeft == 0)
+                {
+                    destroyed++;
+                }
+            }
             public void OnPickup(int row, int col, CellKind kind) => pickups++;
-            public void OnBallLanded(int ball, bool first) { landed++; if (first) firstLanded++; }
+            public void OnBallLanded(int ball, bool first)
+            {
+                landed++;
+                if (first)
+                {
+                    firstLanded++;
+                }
+            }
         }
 
         static (BoardRules, BoardModel, BallSimulation, Recorder) Setup()
@@ -26,10 +40,14 @@ namespace Balls99.Tests
         {
             const float dt = 1f / 60f;
             float launchTimer = 0f;
-            for (float t = 0f; t < seconds && !sim.IsTurnComplete; t += dt)
+            for (float elapsed = 0f; elapsed < seconds && !sim.IsTurnComplete; elapsed += dt)
             {
                 launchTimer += dt;
-                while (!sim.AllLaunched && launchTimer >= 0.07f) { launchTimer -= 0.07f; sim.LaunchNext(dir); }
+                while (!sim.AllLaunched && launchTimer >= 0.07f)
+                {
+                    launchTimer -= 0.07f;
+                    sim.LaunchNext(dir);
+                }
                 sim.Step(dt);
             }
         }
@@ -76,22 +94,30 @@ namespace Balls99.Tests
             var (rules, board, sim, _) = Setup();
             var gen = new RowGenerator(new RowRules(), 7);
             var row = new Cell[rules.columns];
-            for (int r = 0; r < 6; r++) { gen.Generate(10, row); board.SetRow(r, row); }
+            for (int index = 0; index < 6; index++)
+            {
+                gen.Generate(10, row);
+                board.SetRow(index, row);
+            }
             sim.Reset(50, 1.3f);
             const float dt = 1f / 30f;
             float timer = 0f;
             var dir = rules.AimDirection(-33f);
-            for (int f = 0; f < 3000 && !sim.IsTurnComplete; f++)
+            for (int index = 0; index < 3000 && !sim.IsTurnComplete; index++)
             {
                 timer += dt;
-                while (!sim.AllLaunched && timer >= 0.07f) { timer -= 0.07f; sim.LaunchNext(dir); }
-                sim.Step(dt * 3f); // worst case: 3x fast-forward at 30 fps
-                for (int i = 0; i < sim.Count; i++)
+                while (!sim.AllLaunched && timer >= 0.07f)
                 {
-                    var p = sim.GetPosition(i);
-                    Assert.LessOrEqual(Mathf.Abs(p.x), rules.HalfWidth - rules.ballRadius + 1e-3f);
-                    Assert.LessOrEqual(p.y, rules.TopZ - rules.ballRadius + 1e-3f);
-                    Assert.GreaterOrEqual(p.y, rules.LaunchZ - 1e-3f);
+                    timer -= 0.07f;
+                    sim.LaunchNext(dir);
+                }
+                sim.Step(dt * 3f); // worst case: 3x fast-forward at 30 fps
+                for (int simIndex = 0; simIndex < sim.Count; simIndex++)
+                {
+                    var position = sim.GetPosition(simIndex);
+                    Assert.LessOrEqual(Mathf.Abs(position.x), rules.HalfWidth - rules.ballRadius + 1e-3f);
+                    Assert.LessOrEqual(position.y, rules.TopZ - rules.ballRadius + 1e-3f);
+                    Assert.GreaterOrEqual(position.y, rules.LaunchZ - 1e-3f);
                 }
             }
             Assert.IsTrue(sim.IsTurnComplete);
@@ -102,10 +128,18 @@ namespace Balls99.Tests
         {
             var (rules, board, sim, _) = Setup();
             sim.Reset(30, 0f);
-            for (int i = 0; i < 5; i++) sim.LaunchNext(rules.AimDirection(20f));
+            for (int index = 0; index < 5; index++)
+            {
+                sim.LaunchNext(rules.AimDirection(20f));
+            }
+
             sim.Step(0.3f);
             sim.RecallAll();
-            for (int i = 0; i < 300 && !sim.IsTurnComplete; i++) sim.Step(1f / 60f);
+            for (int index = 0; index < 300 && !sim.IsTurnComplete; index++)
+            {
+                sim.Step(1f / 60f);
+            }
+
             Assert.IsTrue(sim.IsTurnComplete);
         }
 
@@ -129,10 +163,18 @@ namespace Balls99.Tests
             {
                 gen.Generate(level, row);
                 int pickups = 0, blocks = 0;
-                foreach (var c in row)
+                foreach (var cell in row)
                 {
-                    if (c.kind == CellKind.BallPickup) pickups++;
-                    if (c.kind == CellKind.Block) { blocks++; Assert.IsTrue(c.hp == level || c.hp == level * 2); }
+                    if (cell.kind == CellKind.BallPickup)
+                    {
+                        pickups++;
+                    }
+
+                    if (cell.kind == CellKind.Block)
+                    {
+                        blocks++;
+                        Assert.IsTrue(cell.hp == level || cell.hp == level * 2);
+                    }
                 }
                 Assert.AreEqual(1, pickups);
                 Assert.GreaterOrEqual(blocks, 1);
@@ -151,7 +193,8 @@ namespace Balls99.Tests
             Assert.AreEqual(CellKind.Block, board[1, 1].kind);
             Assert.AreEqual(CellKind.Empty, board[0, 1].kind);
             Assert.IsFalse(board.WillCrossLine);
-            board.ShiftDown(); board.ShiftDown();
+            board.ShiftDown();
+            board.ShiftDown();
             Assert.IsTrue(board.WillCrossLine);
         }
 
@@ -192,16 +235,22 @@ namespace Balls99.Tests
         [Test]
         public void DailySeedIsStableAndChangesDaily()
         {
-            int a = Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25));
-            Assert.AreEqual(a, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25, 23, 59, 0)));
-            Assert.AreNotEqual(a, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 26)));
-            var genA = new RowGenerator(new RowRules(), a);
-            var genB = new RowGenerator(new RowRules(), a);
-            var rowA = new Cell[7]; var rowB = new Cell[7];
+            int firstSeed = Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25));
+            Assert.AreEqual(firstSeed, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 25, 23, 59, 0)));
+            Assert.AreNotEqual(firstSeed, Balls99.Runtime.DailySeed.For(new System.DateTime(2026, 10, 26)));
+            var genA = new RowGenerator(new RowRules(), firstSeed);
+            var genB = new RowGenerator(new RowRules(), firstSeed);
+            var rowA = new Cell[7];
+            var rowB = new Cell[7];
             for (int level = 1; level < 40; level++)
             {
-                genA.Generate(level, rowA); genB.Generate(level, rowB);
-                for (int c = 0; c < 7; c++) { Assert.AreEqual(rowA[c].kind, rowB[c].kind); Assert.AreEqual(rowA[c].hp, rowB[c].hp); }
+                genA.Generate(level, rowA);
+                genB.Generate(level, rowB);
+                for (int index = 0; index < 7; index++)
+                {
+                    Assert.AreEqual(rowA[index].kind, rowB[index].kind);
+                    Assert.AreEqual(rowA[index].hp, rowB[index].hp);
+                }
             }
         }
 
@@ -209,13 +258,13 @@ namespace Balls99.Tests
         public void CastBallStopsAtBlockAndWall()
         {
             var (rules, board, sim, _) = Setup();
-            var c = rules.CellCenter(5, 3);
+            var cellCenter = rules.CellCenter(5, 3);
             board[5, 3] = Cell.Block(1);
-            float d = sim.CastBall(Vector2.zero, Vector2.up, 100f, out var n);
-            Assert.AreEqual(c.y - rules.blockRadius - rules.ballRadius, d, 1e-3f);
-            Assert.AreEqual(Vector2.down, n);
-            float w = sim.CastBall(Vector2.zero, Vector2.right, 100f, out n);
-            Assert.AreEqual(rules.HalfWidth - rules.ballRadius, w, 1e-3f);
+            float distance = sim.CastBall(Vector2.zero, Vector2.up, 100f, out var hitNormal);
+            Assert.AreEqual(cellCenter.y - rules.blockRadius - rules.ballRadius, distance, 1e-3f);
+            Assert.AreEqual(Vector2.down, hitNormal);
+            float width = sim.CastBall(Vector2.zero, Vector2.right, 100f, out hitNormal);
+            Assert.AreEqual(rules.HalfWidth - rules.ballRadius, width, 1e-3f);
         }
     }
 }

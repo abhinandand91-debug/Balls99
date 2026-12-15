@@ -41,23 +41,23 @@ namespace Balls99.Core
             new Vector2((col - (columns - 1) * 0.5f) * cellSize, launchGap + (rows - row - 0.5f) * cellSize);
 
         /// <summary>Nearest grid cell for a board point (may be out of range).</summary>
-        public void PointToCell(Vector2 p, out int row, out int col)
+        public void PointToCell(Vector2 position, out int row, out int col)
         {
-            col = Mathf.RoundToInt(p.x / cellSize + (columns - 1) * 0.5f);
-            row = Mathf.FloorToInt(rows - (p.y - launchGap) / cellSize);
+            col = Mathf.RoundToInt(position.x / cellSize + (columns - 1) * 0.5f);
+            row = Mathf.FloorToInt(rows - (position.y - launchGap) / cellSize);
         }
 
-        public float ClampLaunchX(float x)
+        public float ClampLaunchX(float xPosition)
         {
             float limit = HalfWidth - ballRadius;
-            return Mathf.Clamp(x, -limit, limit);
+            return Mathf.Clamp(xPosition, -limit, limit);
         }
 
         /// <summary>Unit direction for an aim angle (degrees, 0 = straight up, positive = right).</summary>
         public Vector2 AimDirection(float angleDeg)
         {
-            float a = Mathf.Clamp(angleDeg, -maxAimAngle, maxAimAngle) * Mathf.Deg2Rad;
-            return new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+            float radians = Mathf.Clamp(angleDeg, -maxAimAngle, maxAimAngle) * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(radians), Mathf.Cos(radians));
         }
     }
 }

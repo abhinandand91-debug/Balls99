@@ -18,7 +18,10 @@ namespace Balls99.EditorTools
             };
             var report = BuildPipeline.BuildPlayer(options);
             Debug.Log("Balls99 capture build: " + report.summary.result);
-            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                EditorApplication.Exit(1);
+            }
         }
     }
 }

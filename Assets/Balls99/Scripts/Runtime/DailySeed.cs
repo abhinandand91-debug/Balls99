@@ -15,7 +15,10 @@ namespace Balls99.Runtime
         public static int For(DateTime day)
         {
             int key = day.Year * 10000 + day.Month * 100 + day.Day;
-            unchecked { return key * 2654435 + 97; }
+            unchecked
+            {
+                return key * 2654435 + 97;
+            }
         }
 
         public static string Label(DateTime day) => day.ToString("MMM d").ToUpperInvariant();

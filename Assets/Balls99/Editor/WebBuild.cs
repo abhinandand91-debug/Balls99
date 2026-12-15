@@ -20,7 +20,9 @@ namespace Balls99.EditorTools
         public static void Build()
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+            {
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
+            }
 
             ProjectBuilder.ApplyProjectSettings();
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
@@ -33,18 +35,25 @@ namespace Balls99.EditorTools
             PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
             EditorUserBuildSettings.development = false;
 
-            if (Directory.Exists(OutDir)) Directory.Delete(OutDir, true);
+            if (Directory.Exists(OutDir))
+            {
+                Directory.Delete(OutDir, true);
+            }
+
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
+                scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
                 locationPathName = OutDir,
                 target = BuildTarget.WebGL,
                 targetGroup = BuildTargetGroup.WebGL,
                 options = BuildOptions.None,
             });
-            var s = report.summary;
-            Debug.Log($"Balls99 webgl build: {s.result} -> {OutDir} ({s.totalTime.TotalMinutes:0.0} min, {s.totalErrors} errors)");
-            if (s.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(1);
+            var buildSummary = report.summary;
+            Debug.Log($"Balls99 webgl build: {buildSummary.result} -> {OutDir} ({buildSummary.totalTime.TotalMinutes:0.0} min, {buildSummary.totalErrors} errors)");
+            if (buildSummary.result != BuildResult.Succeeded && Application.isBatchMode)
+            {
+                EditorApplication.Exit(1);
+            }
         }
     }
 }

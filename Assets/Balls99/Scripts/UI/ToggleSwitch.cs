@@ -19,14 +19,10 @@ namespace Balls99.UI
 
         float _pos;
 
-        void Awake() => GetComponent<Button>().onClick.AddListener(() => SetValue(!Value, false));
-
-        public void SetValue(bool value, bool silent)
+        //--------- Unity Methods ------
+        void Awake()
         {
-            Value = value;
-            if (silent) { _pos = value ? 1f : 0f; Apply(); }
-            enabled = true;
-            if (!silent) Changed?.Invoke(value);
+            GetComponent<Button>().onClick.AddListener(() => SetValue(!Value, false));
         }
 
         void Update()
@@ -34,7 +30,26 @@ namespace Balls99.UI
             float target = Value ? 1f : 0f;
             _pos = Mathf.MoveTowards(_pos, target, Time.unscaledDeltaTime * 8f);
             Apply();
-            if (_pos == target) enabled = false;
+            if (_pos == target)
+            {
+                enabled = false;
+            }
+        }
+
+        //--------- Unity Methods ------
+        public void SetValue(bool value, bool silent)
+        {
+            Value = value;
+            if (silent)
+            {
+                _pos = value ? 1f : 0f;
+                Apply();
+            }
+            enabled = true;
+            if (!silent)
+            {
+                Changed?.Invoke(value);
+            }
         }
 
         void Apply()

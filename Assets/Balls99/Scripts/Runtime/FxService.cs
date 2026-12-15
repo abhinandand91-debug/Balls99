@@ -20,6 +20,52 @@ namespace Balls99.Runtime
         [SerializeField] float textRise = 1.2f;
         [SerializeField] float textLifetime = 0.7f;
 
+        //--------- Unity Methods ------
+        void Awake()
+        {
+            _emit = new ParticleSystem.EmitParams { applyShapeToPosition = true };
+            if (screenFlash != null)
+            {
+                screenFlash.enabled = false;
+            }
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            for (int index = _active.Count - 1; index >= 0; index--)
+            {
+                var active = _active[index];
+                active.age += dt;
+                float lifeProgress = active.age / textLifetime;
+                if (lifeProgress >= 1f)
+                {
+                    Recycle(index);
+                    continue;
+                }
+                active.text.transform.position = active.start + Vector3.up * (textRise * (1f - (1f - lifeProgress) * (1f - lifeProgress)));
+                float pop = lifeProgress < 0.15f ? Mathf.Lerp(0.6f, 1.15f, lifeProgress / 0.15f) : Mathf.Lerp(1.15f, 1f, (lifeProgress - 0.15f) * 4f);
+                active.text.transform.localScale = Vector3.one * (active.scale * pop);
+                var textColor = active.color;
+                textColor.a = 1f - lifeProgress * lifeProgress;
+                active.text.color = textColor;
+                _active[index] = active;
+            }
+
+            if (_flash > 0f)
+            {
+                _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 3f);
+                var flashColor = _flashColor;
+                flashColor.a = _flash;
+                screenFlash.color = flashColor;
+                if (_flash <= 0f)
+                {
+                    screenFlash.enabled = false;
+                }
+            }
+        }
+
+        //--------- Unity Methods ------
         struct Floating
         {
             public TextMeshPro text;
@@ -34,12 +80,6 @@ namespace Balls99.Runtime
         ParticleSystem.EmitParams _emit;
         float _flash;
         Color _flashColor;
-
-        void Awake()
-        {
-            _emit = new ParticleSystem.EmitParams { applyShapeToPosition = true };
-            if (screenFlash != null) screenFlash.enabled = false;
-        }
 
         /// <summary>Small spark spray where a ball touches a block.</summary>
         public void Hit(Vector3 contact, Color color) => Emit(sparks, contact, Bright(color), 4);
@@ -67,7 +107,11 @@ namespace Balls99.Runtime
 
         public void Flash(Color color, float strength)
         {
-            if (screenFlash == null) return;
+            if (screenFlash == null)
+            {
+                return;
+            }
+
             _flashColor = color;
             _flash = Mathf.Max(_flash, strength);
             screenFlash.enabled = true;
@@ -75,18 +119,21 @@ namespace Balls99.Runtime
 
         public void FloatText(Vector3 position, string value, Color color, float scale = 1f)
         {
-            var t = _pool.Count > 0 ? _pool.Pop() : Instantiate(floatingTextPrefab, transform);
-            t.gameObject.SetActive(true);
-            t.text = value;
-            t.color = color;
-            t.transform.SetPositionAndRotation(position, CameraRig.Facing);
-            t.transform.localScale = Vector3.one * scale;
-            _active.Add(new Floating { text = t, start = position, color = color, scale = scale });
+            var textMeshPro = _pool.Count > 0 ? _pool.Pop() : Instantiate(floatingTextPrefab, transform);
+            textMeshPro.gameObject.SetActive(true);
+            textMeshPro.text = value;
+            textMeshPro.color = color;
+            textMeshPro.transform.SetPositionAndRotation(position, CameraRig.Facing);
+            textMeshPro.transform.localScale = Vector3.one * scale;
+            _active.Add(new Floating { text = textMeshPro, start = position, color = color, scale = scale });
         }
 
         public void ClearTexts()
         {
-            for (int i = _active.Count - 1; i >= 0; i--) Recycle(i);
+            for (int index = _active.Count - 1; index >= 0; index--)
+            {
+                Recycle(index);
+            }
         }
 
         void Emit(ParticleSystem system, Vector3 position, Color color, int count)
@@ -96,42 +143,14 @@ namespace Balls99.Runtime
             system.Emit(_emit, count);
         }
 
-        static Color Bright(Color c) => Color.Lerp(c, Color.white, 0.55f);
+        static Color Bright(Color baseColor) => Color.Lerp(baseColor, Color.white, 0.55f);
 
-        void Update()
+        void Recycle(int index)
         {
-            float dt = Time.deltaTime;
-            for (int i = _active.Count - 1; i >= 0; i--)
-            {
-                var f = _active[i];
-                f.age += dt;
-                float t = f.age / textLifetime;
-                if (t >= 1f) { Recycle(i); continue; }
-                f.text.transform.position = f.start + Vector3.up * (textRise * (1f - (1f - t) * (1f - t)));
-                float pop = t < 0.15f ? Mathf.Lerp(0.6f, 1.15f, t / 0.15f) : Mathf.Lerp(1.15f, 1f, (t - 0.15f) * 4f);
-                f.text.transform.localScale = Vector3.one * (f.scale * pop);
-                var c = f.color;
-                c.a = 1f - t * t;
-                f.text.color = c;
-                _active[i] = f;
-            }
-
-            if (_flash > 0f)
-            {
-                _flash = Mathf.MoveTowards(_flash, 0f, Time.unscaledDeltaTime * 3f);
-                var c = _flashColor;
-                c.a = _flash;
-                screenFlash.color = c;
-                if (_flash <= 0f) screenFlash.enabled = false;
-            }
-        }
-
-        void Recycle(int i)
-        {
-            var t = _active[i].text;
-            t.gameObject.SetActive(false);
-            _pool.Push(t);
-            _active.RemoveAt(i);
+            var textMeshPro = _active[index].text;
+            textMeshPro.gameObject.SetActive(false);
+            _pool.Push(textMeshPro);
+            _active.RemoveAt(index);
         }
     }
 }

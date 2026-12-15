@@ -17,6 +17,7 @@ namespace Balls99.Boot
         [Tooltip("Where the synthwave horizon sits behind the loader (viewport height).")]
         [SerializeField, Range(0f, 1f)] float horizon = 0.46f;
 
+        //--------- Unity Methods ------
         IEnumerator Start()
         {
             Balls99.Runtime.FrameRate.Apply();
@@ -37,12 +38,17 @@ namespace Balls99.Boot
                 float target = Mathf.Min(real, elapsed / minimumDuration);
                 shown = Mathf.MoveTowards(shown, target, dt * 1.6f);
                 view.SetProgress(shown);
-                if (shown >= 1f && op.progress >= 0.9f) break;
+                if (shown >= 1f && op.progress >= 0.9f)
+                {
+                    break;
+                }
+
                 yield return null;
             }
 
             yield return view.Outro();
             op.allowSceneActivation = true;
         }
+        //--------- Unity Methods ------
     }
 }

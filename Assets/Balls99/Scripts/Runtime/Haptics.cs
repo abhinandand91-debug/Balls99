@@ -24,27 +24,38 @@ namespace Balls99.Runtime
                 _vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator");
                 using var version = new AndroidJavaClass("android.os.Build$VERSION");
                 _sdk = version.GetStatic<int>("SDK_INT");
-                if (_sdk >= 26) _effect = new AndroidJavaClass("android.os.VibrationEffect");
+                if (_sdk >= 26)
+                {
+                    _effect = new AndroidJavaClass("android.os.VibrationEffect");
+                }
             }
-            catch (System.Exception e)
+            catch (System.Exception exception)
             {
-                Debug.LogWarning("Haptics unavailable: " + e.Message);
+                Debug.LogWarning("Haptics unavailable: " + exception.Message);
                 _vibrator = null;
             }
         }
 
         void Vibrate(long ms, int amplitude)
         {
-            if (_vibrator == null) return;
+            if (_vibrator == null)
+            {
+                return;
+            }
+
             if (_effect != null)
             {
                 using var fx = _effect.CallStatic<AndroidJavaObject>("createOneShot", ms, amplitude);
                 _vibrator.Call("vibrate", fx);
             }
-            else _vibrator.Call("vibrate", ms);
+            else
+            {
+                _vibrator.Call("vibrate", ms);
+            }
         }
 #else
-        void Vibrate(long ms, int amplitude) { }
+        void Vibrate(long ms, int amplitude)
+        { }
 #endif
 
         public void Light() => Pulse(12, 60);
@@ -53,9 +64,17 @@ namespace Balls99.Runtime
 
         void Pulse(long ms, int amplitude)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
+
             float now = Time.unscaledTime;
-            if (now - _last < MinInterval) return;
+            if (now - _last < MinInterval)
+            {
+                return;
+            }
+
             _last = now;
             Vibrate(ms, amplitude);
         }

@@ -28,7 +28,8 @@ namespace Balls99.Boot
         [SerializeField] Image fader;
         [SerializeField] float hopHeight = 46f;
         [SerializeField] float hopRate = 2.6f;
-        [SerializeField] string[] tips =
+        [SerializeField]
+        string[] tips =
         {
             "BANK SHOTS OFF THE WALLS TO REACH THE BACK ROWS",
             "GRAB +1 RINGS EARLY - MORE BALLS, BIGGER COMBOS",
@@ -45,38 +46,48 @@ namespace Balls99.Boot
         Vector2[] _history;
         float _historyTimer;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _ringAHome = ringA.anchoredPosition;
-            if (ringB != null) _ringBHome = ringB.anchoredPosition;
+            if (ringB != null)
+            {
+                _ringBHome = ringB.anchoredPosition;
+            }
+
             _history = new Vector2[trail.Length];
             fader.color = new Color(0f, 0f, 0f, 0f);
             NextTip();
             Apply();
         }
 
-        public void SetProgress(float p)
-        {
-            _progress = p;
-            percent.SetText("{0}%", Mathf.RoundToInt(p * 100f));
-        }
-
-        public IEnumerator Outro()
-        {
-            for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
-            {
-                fader.color = new Color(0f, 0f, 0f, t / 0.35f);
-                yield return null;
-            }
-            fader.color = Color.black;
-        }
-
         void Update()
         {
             _time += Time.unscaledDeltaTime;
             _tipTime += Time.unscaledDeltaTime;
-            if (_tipTime > 2.6f) NextTip();
+            if (_tipTime > 2.6f)
+            {
+                NextTip();
+            }
+
             Apply();
+        }
+
+        //--------- Unity Methods ------
+        public void SetProgress(float progress)
+        {
+            _progress = progress;
+            percent.SetText("{0}%", Mathf.RoundToInt(progress * 100f));
+        }
+
+        public IEnumerator Outro()
+        {
+            for (float elapsed = 0f; elapsed < 0.35f; elapsed += Time.unscaledDeltaTime)
+            {
+                fader.color = new Color(0f, 0f, 0f, elapsed / 0.35f);
+                yield return null;
+            }
+            fader.color = Color.black;
         }
 
         void Apply()
@@ -98,10 +109,10 @@ namespace Balls99.Boot
             // bar + hopping ball
             fill.anchorMax = new Vector2(Mathf.Max(0.001f, _progress), 1f);
             float width = barArea.rect.width;
-            float x = Mathf.Lerp(-width * 0.5f, width * 0.5f, _progress);
+            float xPosition = Mathf.Lerp(-width * 0.5f, width * 0.5f, _progress);
             float phase = _time * hopRate % 1f;
-            float y = 4f * phase * (1f - phase) * hopHeight; // parabola hop
-            runner.anchoredPosition = new Vector2(x, y);
+            float yPosition = 4f * phase * (1f - phase) * hopHeight; // parabola hop
+            runner.anchoredPosition = new Vector2(xPosition, yPosition);
             float squash = phase < 0.08f || phase > 0.92f ? 0.82f : 1f;
             runner.localScale = new Vector3(2f - squash, squash, 1f);
 
@@ -109,21 +120,25 @@ namespace Balls99.Boot
             if (_historyTimer > 0.035f)
             {
                 _historyTimer = 0f;
-                for (int i = _history.Length - 1; i > 0; i--) _history[i] = _history[i - 1];
+                for (int index = _history.Length - 1; index > 0; index--)
+                {
+                    _history[index] = _history[index - 1];
+                }
+
                 _history[0] = runner.anchoredPosition;
             }
-            for (int i = 0; i < trail.Length; i++)
+            for (int trailIndex = 0; trailIndex < trail.Length; trailIndex++)
             {
-                trail[i].rectTransform.anchoredPosition = _history[i];
-                var c = trail[i].color;
-                c.a = 0.5f * (1f - (float)i / trail.Length);
-                trail[i].color = c;
-                trail[i].rectTransform.localScale = Vector3.one * (1f - 0.1f * i);
+                trail[trailIndex].rectTransform.anchoredPosition = _history[trailIndex];
+                var trailColor = trail[trailIndex].color;
+                trailColor.a = 0.5f * (1f - (float)trailIndex / trail.Length);
+                trail[trailIndex].color = trailColor;
+                trail[trailIndex].rectTransform.localScale = Vector3.one * (1f - 0.1f * trailIndex);
             }
 
             // tip fade in/out
-            float a = Mathf.Clamp01(_tipTime / 0.3f) * Mathf.Clamp01((2.6f - _tipTime) / 0.3f);
-            tip.alpha = a;
+            float tipAlpha = Mathf.Clamp01(_tipTime / 0.3f) * Mathf.Clamp01((2.6f - _tipTime) / 0.3f);
+            tip.alpha = tipAlpha;
         }
 
         void NextTip()
@@ -133,37 +148,57 @@ namespace Balls99.Boot
             tip.SetText(tips[_tip]);
         }
 
-        static float Drop(float t)
+        static float Drop(float time)
         {
-            if (t < 0f) return 900f;
-            const float d = 0.6f;
-            if (t >= d) return 0f;
-            return (1f - BounceOut(t / d)) * 900f;
+            if (time < 0f)
+            {
+                return 900f;
+            }
+
+            const float dropDuration = 0.6f;
+            if (time >= dropDuration)
+            {
+                return 0f;
+            }
+
+            return (1f - BounceOut(time / dropDuration)) * 900f;
         }
 
-        static Vector3 Squash(float t)
+        static Vector3 Squash(float time)
         {
             // brief squash on each bounce contact of the drop
-            float s = t > 0f && t < 0.75f ? 1f - 0.12f * Mathf.Abs(Mathf.Sin(t * 14f)) * (1f - t / 0.75f) : 1f;
-            return new Vector3(2f - s, s, 1f);
+            float squash = time > 0f && time < 0.75f ? 1f - 0.12f * Mathf.Abs(Mathf.Sin(time * 14f)) * (1f - time / 0.75f) : 1f;
+            return new Vector3(2f - squash, squash, 1f);
         }
 
-        static float Bob(float t, float offset) => t < 0.7f ? 0f : Mathf.Sin((t - 0.7f) * 2.4f + offset) * 10f;
+        static float Bob(float time, float offset) => time < 0.7f ? 0f : Mathf.Sin((time - 0.7f) * 2.4f + offset) * 10f;
 
-        static float BackOut(float t)
+        static float BackOut(float progress)
         {
-            const float s = 1.7f;
-            t -= 1f;
-            return t * t * ((s + 1f) * t + s) + 1f;
+            const float overshoot = 1.7f;
+            progress -= 1f;
+            return progress * progress * ((overshoot + 1f) * progress + overshoot) + 1f;
         }
 
-        static float BounceOut(float t)
+        static float BounceOut(float progress)
         {
-            if (t < 1f / 2.75f) return 7.5625f * t * t;
-            if (t < 2f / 2.75f) { t -= 1.5f / 2.75f; return 7.5625f * t * t + 0.75f; }
-            if (t < 2.5f / 2.75f) { t -= 2.25f / 2.75f; return 7.5625f * t * t + 0.9375f; }
-            t -= 2.625f / 2.75f;
-            return 7.5625f * t * t + 0.984375f;
+            if (progress < 1f / 2.75f)
+            {
+                return 7.5625f * progress * progress;
+            }
+
+            if (progress < 2f / 2.75f)
+            {
+                progress -= 1.5f / 2.75f;
+                return 7.5625f * progress * progress + 0.75f;
+            }
+            if (progress < 2.5f / 2.75f)
+            {
+                progress -= 2.25f / 2.75f;
+                return 7.5625f * progress * progress + 0.9375f;
+            }
+            progress -= 2.625f / 2.75f;
+            return 7.5625f * progress * progress + 0.984375f;
         }
     }
 }

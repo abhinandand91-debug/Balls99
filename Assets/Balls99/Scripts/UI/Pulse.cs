@@ -13,6 +13,7 @@ namespace Balls99.UI
         Vector3 _scale;
         Vector2 _pos;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _scale = transform.localScale;
@@ -21,10 +22,13 @@ namespace Balls99.UI
 
         void Update()
         {
-            float t = Time.unscaledTime;
-            transform.localScale = _scale * (1f + scaleAmount * Mathf.Sin(t * scaleSpeed));
+            float time = Time.unscaledTime;
+            transform.localScale = _scale * (1f + scaleAmount * Mathf.Sin(time * scaleSpeed));
             if (swayDistance != 0f)
-                ((RectTransform)transform).anchoredPosition = _pos + Vector2.right * (Mathf.Sin(t * swaySpeed) * swayDistance);
+            {
+                ((RectTransform)transform).anchoredPosition = _pos + Vector2.right * (Mathf.Sin(time * swaySpeed) * swayDistance);
+            }
         }
+        //--------- Unity Methods ------
     }
 }

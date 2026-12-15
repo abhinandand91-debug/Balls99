@@ -9,6 +9,7 @@ namespace Balls99.Runtime
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class BackgroundView : MonoBehaviour
     {
+        //--------- Unity Methods ------
         void Awake()
         {
             var mesh = new Mesh { name = "Fullscreen Quad" };
@@ -18,5 +19,6 @@ namespace Balls99.Runtime
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             GetComponent<MeshFilter>().sharedMesh = mesh;
         }
+        //--------- Unity Methods ------
     }
 }

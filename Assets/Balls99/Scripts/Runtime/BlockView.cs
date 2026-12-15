@@ -18,12 +18,27 @@ namespace Balls99.Runtime
 
         public override CellKind Kind => CellKind.Block;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _scale = label.transform.localScale;
             enabled = false;
         }
 
+        void Update()
+        {
+            _punch -= Time.deltaTime;
+            if (_punch <= 0f)
+            {
+                label.transform.localScale = _scale;
+                enabled = false;
+                return;
+            }
+            float punchProgress = _punch / PunchDuration;
+            label.transform.localScale = _scale * (1f + 0.18f * Mathf.Sin(punchProgress * Mathf.PI));
+        }
+
+        //--------- Unity Methods ------
         public override void Bind(in Cell cell, TierLook look)
         {
             _punch = 0f;
@@ -38,19 +53,6 @@ namespace Balls99.Runtime
         {
             _punch = PunchDuration;
             enabled = true;
-        }
-
-        void Update()
-        {
-            _punch -= Time.deltaTime;
-            if (_punch <= 0f)
-            {
-                label.transform.localScale = _scale;
-                enabled = false;
-                return;
-            }
-            float t = _punch / PunchDuration;
-            label.transform.localScale = _scale * (1f + 0.18f * Mathf.Sin(t * Mathf.PI));
         }
     }
 }

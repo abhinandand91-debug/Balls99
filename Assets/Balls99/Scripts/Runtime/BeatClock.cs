@@ -45,9 +45,9 @@ namespace Balls99.Runtime
         /// <summary>Signed seconds from the nearest beat ignoring <see cref="UserOffset"/> (what calibration measures).</summary>
         public float RawOffsetFromBeat()
         {
-            double b = (AudioSettings.dspTime - _latency - _origin) / SecondsPerBeat;
-            double p = b - Math.Floor(b);
-            return (float)((p < 0.5 ? p : p - 1.0) * SecondsPerBeat);
+            double beats = (AudioSettings.dspTime - _latency - _origin) / SecondsPerBeat;
+            double phase = beats - Math.Floor(beats);
+            return (float)((phase < 0.5 ? phase : phase - 1.0) * SecondsPerBeat);
         }
 
         /// <summary>Index and DSP start time of the next beat at least <paramref name="lead"/> seconds away,
@@ -55,18 +55,22 @@ namespace Balls99.Runtime
         public (int index, double dsp) NextBeat(double lead = 0.05)
         {
             double target = AudioSettings.dspTime + lead;
-            int k = (int)Math.Ceiling((target - _origin) / SecondsPerBeat);
-            return (k, _origin + k * SecondsPerBeat);
+            int beatIndex = (int)Math.Ceiling((target - _origin) / SecondsPerBeat);
+            return (beatIndex, _origin + beatIndex * SecondsPerBeat);
         }
 
         /// <summary>Median of tap offsets, clamped to a sane range; the new <see cref="UserOffset"/>.</summary>
         public static double CalibrationFromTaps(System.Collections.Generic.IList<float> rawOffsets)
         {
-            if (rawOffsets == null || rawOffsets.Count == 0) return 0;
+            if (rawOffsets == null || rawOffsets.Count == 0)
+            {
+                return 0;
+            }
+
             var sorted = new System.Collections.Generic.List<float>(rawOffsets);
             sorted.Sort();
-            int n = sorted.Count;
-            double median = n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5;
+            int count = sorted.Count;
+            double median = count % 2 == 1 ? sorted[count / 2] : (sorted[count / 2 - 1] + sorted[count / 2]) * 0.5;
             return Math.Max(-0.25, Math.Min(0.25, median));
         }
 
@@ -77,16 +81,16 @@ namespace Balls99.Runtime
         {
             get
             {
-                double b = Beats;
-                return (float)(b - Math.Floor(b));
+                double beats = Beats;
+                return (float)(beats - Math.Floor(beats));
             }
         }
 
         /// <summary>Signed seconds from the nearest beat (negative = early).</summary>
         public float OffsetFromBeat()
         {
-            float p = Phase;
-            double off = p < 0.5f ? p : p - 1f;
+            float phase = Phase;
+            double off = phase < 0.5f ? phase : phase - 1f;
             return (float)(off * SecondsPerBeat);
         }
 
@@ -94,9 +98,17 @@ namespace Balls99.Runtime
 
         public static BeatJudgement Judge(float offsetSeconds)
         {
-            float a = Mathf.Abs(offsetSeconds);
-            if (a <= PerfectWindow) return BeatJudgement.Perfect;
-            if (a <= GoodWindow) return BeatJudgement.Good;
+            float absoluteOffset = Mathf.Abs(offsetSeconds);
+            if (absoluteOffset <= PerfectWindow)
+            {
+                return BeatJudgement.Perfect;
+            }
+
+            if (absoluteOffset <= GoodWindow)
+            {
+                return BeatJudgement.Good;
+            }
+
             return BeatJudgement.Miss;
         }
 

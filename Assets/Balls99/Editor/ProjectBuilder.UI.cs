@@ -113,10 +113,10 @@ namespace Balls99.EditorTools
             var groove = Rect("Groove", root, TopCenter, new Vector2(0f, -272f), new Vector2(600f, 60f));
             var grooveLabel = Text("Label", groove, "GROOVE x1", 42f, Yellow, Center, new Vector2(-70f, 0f), new Vector2(330f, 60f), _glowYellow);
             var pips = new Image[4];
-            for (int i = 0; i < pips.Length; i++)
+            for (int pipIndex = 0; pipIndex < pips.Length; pipIndex++)
             {
-                pips[i] = Img("Pip " + i, groove, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
-                Place(pips[i].rectTransform, Center, new Vector2(130f + i * 46f, 0f), new Vector2(30f, 30f));
+                pips[pipIndex] = Img("Pip " + pipIndex, groove, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
+                Place(pips[pipIndex].rectTransform, Center, new Vector2(130f + pipIndex * 46f, 0f), new Vector2(30f, 30f));
             }
 
             var dailyTag = Rect("Daily Tag", root, TopLeft, new Vector2(165f, -185f), new Vector2(300f, 56f));
@@ -150,7 +150,11 @@ namespace Balls99.EditorTools
             var so = new SerializedObject(screen);
             var pipsProp = so.FindProperty("groovePips");
             pipsProp.arraySize = pips.Length;
-            for (int i = 0; i < pips.Length; i++) pipsProp.GetArrayElementAtIndex(i).objectReferenceValue = pips[i];
+            for (int pipIndex = 0; pipIndex < pips.Length; pipIndex++)
+            {
+                pipsProp.GetArrayElementAtIndex(pipIndex).objectReferenceValue = pips[pipIndex];
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
             var judgement = Text("Judgement", root, "PERFECT", 96f, Yellow, new Vector2(0.5f, 0f), new Vector2(0f, 520f), new Vector2(1000f, 140f), _glowYellow);
             judgement.fontStyle = FontStyles.Italic;
@@ -284,10 +288,10 @@ namespace Balls99.EditorTools
 
             var dotsRoot = Rect("Taps", card, Center, new Vector2(0f, -170f), new Vector2(560f, 50f));
             var dots = new Image[8];
-            for (int i = 0; i < dots.Length; i++)
+            for (int dotIndex = 0; dotIndex < dots.Length; dotIndex++)
             {
-                dots[i] = Img("Tap " + i, dotsRoot, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
-                Place(dots[i].rectTransform, Center, new Vector2(-245f + i * 70f, 0f), new Vector2(38f, 38f));
+                dots[dotIndex] = Img("Tap " + dotIndex, dotsRoot, Sprite("circle"), new Color(0.35f, 0.2f, 0.5f, 0.6f));
+                Place(dots[dotIndex].rectTransform, Center, new Vector2(-245f + dotIndex * 70f, 0f), new Vector2(38f, 38f));
             }
             var offset = Text("Offset", card, "OFFSET  0 MS", 64f, Yellow, Center, new Vector2(0f, -260f), new Vector2(760f, 90f), _glowYellow);
 
@@ -300,7 +304,11 @@ namespace Balls99.EditorTools
             var so = new SerializedObject(panel);
             var dotsProp = so.FindProperty("tapDots");
             dotsProp.arraySize = dots.Length;
-            for (int i = 0; i < dots.Length; i++) dotsProp.GetArrayElementAtIndex(i).objectReferenceValue = dots[i];
+            for (int dotIndex = 0; dotIndex < dots.Length; dotIndex++)
+            {
+                dotsProp.GetArrayElementAtIndex(dotIndex).objectReferenceValue = dots[dotIndex];
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
             Wire(panel, "offsetLabel", offset);
             Wire(panel, "hint", hint);
@@ -309,12 +317,12 @@ namespace Balls99.EditorTools
             return panel;
         }
 
-        static ToggleSwitch SettingsRow(RectTransform card, string label, float y)
+        static ToggleSwitch SettingsRow(RectTransform card, string label, float yPosition)
         {
-            var t = Text(label, card, label, 66f, Color.white, Center, new Vector2(-120f, y), new Vector2(420f, 100f));
-            t.alignment = TextAlignmentOptions.Left;
+            var rowLabel = Text(label, card, label, 66f, Color.white, Center, new Vector2(-120f, yPosition), new Vector2(420f, 100f));
+            rowLabel.alignment = TextAlignmentOptions.Left;
             var bg = Slice(Img(label + " Toggle", card, Sprite("pill"), Green, true), 96f);
-            Place(bg.rectTransform, Center, new Vector2(220f, y), new Vector2(190f, 96f));
+            Place(bg.rectTransform, Center, new Vector2(220f, yPosition), new Vector2(190f, 96f));
             var knob = Img("Knob", bg.transform, Sprite("circle"), Color.white);
             Place(knob.rectTransform, Center, new Vector2(46f, 0f), new Vector2(80f, 80f));
             bg.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
@@ -392,10 +400,10 @@ namespace Balls99.EditorTools
         {
             Glow(parent, Yellow, TopLeft, new Vector2(80f, -100f), new Vector2(170f, 170f), 0.3f);
             Icon(parent, "star", Yellow, TopLeft, new Vector2(80f, -100f), 76f);
-            var t = Text("Stars", parent, "0", 76f, Yellow, TopLeft, new Vector2(135f, -100f), new Vector2(300f, 100f), _glowYellow);
-            t.alignment = TextAlignmentOptions.Left;
-            t.rectTransform.pivot = new Vector2(0f, 0.5f);
-            return t;
+            var label = Text("Stars", parent, "0", 76f, Yellow, TopLeft, new Vector2(135f, -100f), new Vector2(300f, 100f), _glowYellow);
+            label.alignment = TextAlignmentOptions.Left;
+            label.rectTransform.pivot = new Vector2(0f, 0.5f);
+            return label;
         }
 
         /// <summary>Neon Drop logo with a soft halo behind it; the image gently breathes.</summary>
@@ -438,8 +446,16 @@ namespace Balls99.EditorTools
             var bright = Color.Lerp(neon, Color.white, 0.45f);
             // the generated play triangle needs an optical nudge; designer art in Art/Custom is already centred
             bool nudgePlay = icon == "play" && !System.IO.File.Exists($"{SpriteFactory.CustomDir}/play.png");
-            if (icon != null) Icon(root.transform, icon, bright, Center, new Vector2(nudgePlay ? 8f : 0f, 0f), contentSize);
-            if (label != null) Text("Label", root.transform, label, contentSize, Color.white, Center, Vector2.zero, size);
+            if (icon != null)
+            {
+                Icon(root.transform, icon, bright, Center, new Vector2(nudgePlay ? 8f : 0f, 0f), contentSize);
+            }
+
+            if (label != null)
+            {
+                Text("Label", root.transform, label, contentSize, Color.white, Center, Vector2.zero, size);
+            }
+
             return MakeButton(root.gameObject, glow, idle);
         }
 
@@ -460,14 +476,14 @@ namespace Balls99.EditorTools
 
         static void Glow(Transform parent, Color color, Vector2 anchor, Vector2 pos, Vector2 size, float alpha)
         {
-            var g = Img("Glow", parent, Sprite("glow"), new Color(color.r, color.g, color.b, alpha));
-            Place(g.rectTransform, anchor, pos, size);
+            var image = Img("Glow", parent, Sprite("glow"), new Color(color.r, color.g, color.b, alpha));
+            Place(image.rectTransform, anchor, pos, size);
         }
 
-        static void AddPulse(Transform t, float amount)
+        static void AddPulse(Transform targetTransform, float amount)
         {
-            var p = t.gameObject.AddComponent<Pulse>();
-            Wire(p, "scaleAmount", amount);
+            var pulse = targetTransform.gameObject.AddComponent<Pulse>();
+            Wire(pulse, "scaleAmount", amount);
         }
 
         /// <summary>
@@ -477,9 +493,16 @@ namespace Balls99.EditorTools
         static Image Slice(Image img, float rectHeight)
         {
             img.type = Image.Type.Sliced;
-            string n = img.sprite.name;
-            if (n.StartsWith("card")) img.pixelsPerUnitMultiplier = img.sprite.border.x / CardCorner;
-            else img.pixelsPerUnitMultiplier = img.sprite.rect.height / Mathf.Max(1f, rectHeight);
+            string spriteName = img.sprite.name;
+            if (spriteName.StartsWith("card"))
+            {
+                img.pixelsPerUnitMultiplier = img.sprite.border.x / CardCorner;
+            }
+            else
+            {
+                img.pixelsPerUnitMultiplier = img.sprite.rect.height / Mathf.Max(1f, rectHeight);
+            }
+
             return img;
         }
 
@@ -487,12 +510,16 @@ namespace Balls99.EditorTools
 
         static Button MakeButton(GameObject go, Graphic glow = null, float idle = 0f)
         {
-            var b = go.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
+            var button = go.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
             var fb = go.AddComponent<ButtonFeedback>();
-            if (glow != null) Wire(fb, "glow", glow);
+            if (glow != null)
+            {
+                Wire(fb, "glow", glow);
+            }
+
             Wire(fb, "idleAmount", idle);
-            return b;
+            return button;
         }
 
         static Image Icon(Transform parent, string sprite, Color color, Vector2 anchor, Vector2 pos, float size)
@@ -518,17 +545,17 @@ namespace Balls99.EditorTools
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
-            var t = go.GetComponent<TextMeshProUGUI>();
-            t.font = _font;
-            t.fontSharedMaterial = material != null ? material : _glowCyan;
-            t.text = value;
-            t.fontSize = size;
-            t.color = color;
-            t.alignment = TextAlignmentOptions.Center;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.raycastTarget = false;
-            Place(t.rectTransform, anchor, pos, box);
-            return t;
+            var label = go.GetComponent<TextMeshProUGUI>();
+            label.font = _font;
+            label.fontSharedMaterial = material != null ? material : _glowCyan;
+            label.text = value;
+            label.fontSize = size;
+            label.color = color;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+            Place(label.rectTransform, anchor, pos, box);
+            return label;
         }
 
         static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
@@ -549,7 +576,11 @@ namespace Balls99.EditorTools
 
         static RectTransform Stretch(RectTransform rt, Transform parent = null)
         {
-            if (parent != null) rt.SetParent(parent, false);
+            if (parent != null)
+            {
+                rt.SetParent(parent, false);
+            }
+
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
